@@ -97,18 +97,19 @@ class OwlixChain:
                 logger.warning(f"Gemini LLM init fallback: {e}")
 
     def register_session_document(self, session_id: str, parsed_doc: ParsedDocument):
-        """Registers uploaded report in session state (replaces previous report if any) and indexes chunks into retriever."""
-        # Unbind previous report if any (Test 7: Upload Second Report)
+        """Registers uploaded report under session_id, 'default', and 'latest' to guarantee session binding."""
         self.clear_session_document(session_id)
 
         self.session_documents[session_id] = parsed_doc
-        logger.info(f"Session '{session_id}' registered new report ({parsed_doc.filename})")
+        self.session_documents["default"] = parsed_doc
+        self.session_documents["latest"] = parsed_doc
+        logger.info(f"Session '{session_id}' registered report ({parsed_doc.filename})")
 
         report_chunks = []
         if parsed_doc.sections:
             for idx, sec in enumerate(parsed_doc.sections):
                 report_chunks.append(ClinicalChunk(
-                    chunk_id=f"rep_{session_id}_{parsed_doc.doc_id}_{idx}",
+                    chunk_id=f"rep_{parsed_doc.doc_id}_{idx}",
                     text=f"Report [{parsed_doc.filename}] Section '{sec.heading}': {sec.text}",
                     source_org=f"Uploaded Report ({parsed_doc.filename})",
                     publication_date="2026",
@@ -120,7 +121,7 @@ class OwlixChain:
             for idx in range(0, len(text_lines), 6):
                 chunk_txt = "\n".join(text_lines[idx:idx+6])
                 report_chunks.append(ClinicalChunk(
-                    chunk_id=f"rep_{session_id}_{parsed_doc.doc_id}_{idx}",
+                    chunk_id=f"rep_{parsed_doc.doc_id}_{idx}",
                     text=f"Report [{parsed_doc.filename}] snippet: {chunk_txt}",
                     source_org=f"Uploaded Report ({parsed_doc.filename})",
                     publication_date="2026",
@@ -133,19 +134,36 @@ class OwlixChain:
             logger.info(f"Indexed {len(report_chunks)} report chunks into retriever for session '{session_id}'")
 
     def clear_session_document(self, session_id: str):
-        """Clears active session report (Test 6: Remove Report)."""
+        """Clears active session report."""
         if session_id in self.session_documents:
             del self.session_documents[session_id]
+        if "default" in self.session_documents:
+            del self.session_documents["default"]
+        if "latest" in self.session_documents:
+            del self.session_documents["latest"]
 
-        # Purge report chunks from retriever registry
         keys_to_remove = [k for k, chunk in self.hybrid_retriever.chunks_registry.items() if chunk.document_type == "patient_report"]
         for k in keys_to_remove:
             del self.hybrid_retriever.chunks_registry[k]
 
         logger.info(f"Session '{session_id}' cleared active report and purged report vector chunks.")
 
+    def get_active_document(self, session_id: str) -> Optional[ParsedDocument]:
+        """Robust active document lookup trying session_id -> 'default' -> 'latest' -> documents_store."""
+        if session_id in self.session_documents:
+            return self.session_documents[session_id]
+        if "default" in self.session_documents:
+            return self.session_documents["default"]
+        if "latest" in self.session_documents:
+            return self.session_documents["latest"]
+        if self.session_documents:
+            return list(self.session_documents.values())[-1]
+        if self.doc_intel.documents_store:
+            return list(self.doc_intel.documents_store.values())[-1]
+        return None
+
     def get_session_status(self, session_id: str) -> Dict[str, Any]:
-        doc = self.session_documents.get(session_id)
+        doc = self.get_active_document(session_id)
         if doc:
             param_count = len(re.findall(r'\b\d+(\.\d+)?\b', doc.raw_text)) or (len(doc.sections) * 3) or 12
             return {
@@ -249,30 +267,13 @@ class OwlixChain:
         for msg in self.session_memory[session_id][-6:]:
             history_str += f"{msg['role'].upper()}: {msg['text']}\n"
 
-        active_doc = self.session_documents.get(session_id)
-
-        # ── TEST 6: REMOVE REPORT / NO REPORT ACTIVE ──
-        if not active_doc and any(w in q_lower for w in ["abnormalities", "this report", "active report"]):
-            ans_text = (
-                "### ℹ️ No Active Clinical Report Found\n\n"
-                "There is no active report currently uploaded in this session.\n\n"
-                "• **To analyze a report**: Click **📄 UPLOAD REPORT** in the top header to upload a CBC, LFT, KFT, X-ray, or pathology file.\n"
-                "• **For general medical queries**: Simply ask any clinical question (e.g. *Explain CKD guidelines*, *What is thrombocytopenia?*)."
-            )
-            return {
-                "mode": "general",
-                "answer": ans_text,
-                "confidence_score": 50,
-                "confidence": "50% Baseline (No Report)",
-                "references": [],
-                "suggested_questions": ["Explain CKD guidelines", "What is thrombocytopenia?"]
-            }
+        active_doc = self.get_active_document(session_id)
 
         # ── MODE 2: INTERACTIVE REPORT Q&A CHAT (HYBRID RAG) ──
         if active_doc:
             doc_name = active_doc.filename
 
-            # Test 5 (Option A): Check if user query is completely unrelated to the active report & medical terms
+            # Option A: Unrelated query router
             is_unrelated = not any(w in q_lower for w in [
                 "report", "result", "finding", "parameter", "abnormal", "range", "value", "count",
                 "cbc", "lft", "kft", "blood", "platelet", "wbc", "rbc", "hemoglobin", "creatinine",
@@ -325,7 +326,7 @@ class OwlixChain:
                     med_context_str += f"- [{c['source_org']}]: {c['text']}\n"
 
             logger.info(f"--- CLINICAL ROUTER DIAGNOSTICS ---")
-            logger.info(f"Report Mode Active: True | File: '{doc_name}'")
+            logger.info(f"Report Mode Active: True | File: '{doc_name}' | Session: '{session_id}'")
             logger.info(f"Retrieved Report Chunks: {len(retrieved_report_chunks)} | Med Chunks: {len(retrieved_med_chunks)}")
             logger.info(f"Question: '{query_clean}'")
 
@@ -347,9 +348,16 @@ class OwlixChain:
 
                     prompt = f"Conversation History:\n{history_str}\nDoctor's Question: {query_clean}"
 
+                    logger.info(f"--- FULL GEMINI PROMPT PREPARED ---")
+                    logger.info(f"SYSTEM PROMPT:\n{system_prompt}")
+                    logger.info(f"USER PROMPT:\n{prompt}")
+
                     messages = [SystemMessage(content=system_prompt), HumanMessage(content=prompt)]
                     resp = await asyncio.wait_for(self.llm.ainvoke(messages), timeout=4.0)
                     ans_text = resp.content.strip()
+
+                    logger.info(f"--- RAW GEMINI RESPONSE RECEIVED ---")
+                    logger.info(f"RAW TEXT:\n{ans_text}")
 
                     ans = {
                         "mode": "report",

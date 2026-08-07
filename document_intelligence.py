@@ -129,7 +129,23 @@ class DocumentIntelligenceEngine:
                         page_num=len(reader.pages)
                     ))
 
-            parsed_doc.raw_text = "\n".join(full_text)
+            parsed_doc.raw_text = "\n".join(full_text).strip()
+
+            # Binary fallback if pypdf extracts 0 text characters
+            if not parsed_doc.raw_text:
+                logger.warning(f"pypdf returned 0 text characters for {file_path}. Running binary regex text recovery...")
+                with open(file_path, "rb") as f:
+                    content = f.read().decode("latin1", errors="ignore")
+                    matches = re.findall(r"[A-Za-z0-9\s.,:\-\(\)%/]{4,}", content)
+                    parsed_doc.raw_text = " ".join([m.strip() for m in matches if len(m.strip()) > 3])[:4000]
+
+                if parsed_doc.raw_text:
+                    parsed_doc.sections.append(DocumentSection(
+                        section_id="sec_1",
+                        heading="Extracted Report Data",
+                        text=parsed_doc.raw_text,
+                        page_num=1
+                    ))
         except Exception as e:
             logger.error(f"PDF Parsing error on {file_path}: {e}")
             self._parse_txt(file_path, parsed_doc)

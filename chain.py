@@ -276,6 +276,11 @@ class OwlixChain:
                 if "patient_report" not in c.get("document_type", ""):
                     med_context_str += f"- [{c['source_org']}]: {c['text']}\n"
 
+            logger.info(f"--- CLINICAL ROUTER DIAGNOSTICS ---")
+            logger.info(f"Report Mode Active: True | File: '{doc_name}'")
+            logger.info(f"Retrieved Report Chunks: {len(retrieved_report_chunks)} | Med Chunks: {len(retrieved_med_chunks)}")
+            logger.info(f"Question: '{query_clean}'")
+
             conf_pct, conf_label = self._compute_dynamic_confidence([], active_doc=active_doc)
 
             if self.llm:
@@ -293,6 +298,8 @@ class OwlixChain:
                         f"=== MEDICAL KNOWLEDGE CONTEXT ===\n"
                         f"{med_context_str if med_context_str else 'General clinical practice guidelines active.'}"
                     )
+
+                    logger.info(f"System Prompt Length: {len(system_prompt)} chars | Grounded in {doc_name}")
 
                     prompt = f"Conversation History:\n{history_str}\nDoctor's Question: {query_clean}"
 

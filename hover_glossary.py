@@ -1,13 +1,13 @@
 """
-Owlix Health AI — Module 19: Explain Any Medical Term (Hover Glossary)
-=======================================================================
+Owlix Health AI — Module 19 (Section 20): Explain Any Medical Term (Hover Glossary)
+=====================================================================================
 - Pre-computed 5-field medical terminology dictionary (UMLS/SNOMED CT subset)
   1. Definition
   2. Normal Range (where applicable)
   3. Causes
   4. Clinical Significance
   5. Related Diseases
-- Near-instant lookup engine for interactive term popovers
+- Instant lookup engine for interactive term popovers
 """
 
 import re
@@ -18,20 +18,28 @@ logger = logging.getLogger("owlix.glossary")
 
 # Ground-Truth Pre-Computed 5-Field Terminology Dictionary
 GLOSSARY_DICTIONARY: Dict[str, Dict[str, Any]] = {
+    "hyperkalemia": {
+        "term": "Hyperkalemia",
+        "definition": "Elevated concentration of potassium in the blood serum exceeding normal physiological limits.",
+        "normal_range": "3.5 - 5.0 mEq/L (Serum Potassium)",
+        "causes": "Chronic Kidney Disease, Acute Kidney Injury, ACE Inhibitors, ARBs, Spironolactone, NSAIDs, Hypoaldosteronism, Tissue Breakdown.",
+        "clinical_significance": "Presents cardiac arrhythmia risk (peaked T waves, QRS widening) and requires immediate clinical management (Calcium Gluconate, Insulin + Dextrose, Sodium Zirconium Cyclosilicate).",
+        "related_diseases": ["Chronic Kidney Disease", "Acute Kidney Injury", "Addison's Disease", "Tumor Lysis Syndrome"]
+    },
     "egfr": {
         "term": "Estimated Glomerular Filtration Rate (eGFR)",
-        "definition": "A calculated estimate of blood volume filtered by kidney glomeruli per minute.",
+        "definition": "Calculated estimate of blood volume filtered by kidney glomeruli per minute based on serum creatinine, age, and sex.",
         "normal_range": "≥ 90 mL/min/1.73m² (Normal kidney function)",
-        "causes": "Decreased in Chronic Kidney Disease, Acute Kidney Injury, Sepsis, Dehydration, NSAIDs.",
-        "clinical_significance": "Primary metric for CKD staging (Stages 1-5) and medication dosage adjustment.",
+        "causes": "Decreased in Chronic Kidney Disease, Acute Kidney Injury, Sepsis, Dehydration, NSAID nephrotoxicity.",
+        "clinical_significance": "Primary metric for CKD staging (Stages 1-5) and mandatory drug dosage adjustment.",
         "related_diseases": ["Chronic Kidney Disease", "Diabetic Nephropathy", "Hypertensive Nephrosclerosis"]
     },
     "hba1c": {
         "term": "Glycated Hemoglobin (HbA1c)",
-        "definition": "Proportion of hemoglobin molecules bound to glucose, reflecting average glycemic control over 2-3 months.",
+        "definition": "Proportion of hemoglobin molecules bound to glucose, reflecting average blood glucose control over 2-3 months.",
         "normal_range": "< 5.7% (Normal), 5.7 - 6.4% (Prediabetes), ≥ 6.5% (Diabetes)",
         "causes": "Elevated in poorly controlled Type 1 and Type 2 Diabetes Mellitus.",
-        "clinical_significance": "Gold-standard biomarker for diagnosing diabetes and monitoring long-term glycemic therapy.",
+        "clinical_significance": "Gold-standard biomarker for diagnosing diabetes and monitoring long-term glycemic control.",
         "related_diseases": ["Type 2 Diabetes Mellitus", "Type 1 Diabetes Mellitus", "Gestational Diabetes"]
     },
     "copd": {
@@ -74,27 +82,10 @@ class HoverGlossaryEngine:
         self.db = GLOSSARY_DICTIONARY
 
     def lookup_term(self, term: str) -> Optional[Dict[str, Any]]:
-        """
-        Instant lookup for a medical term returning pre-computed 5 fields.
-        """
+        """Instant lookup for a medical term returning pre-computed 5 fields."""
         t_clean = term.lower().strip()
         for key, record in self.db.items():
             if key == t_clean or t_clean in record["term"].lower():
                 return record
 
         return None
-
-    def annotate_text_terms(self, text: str) -> List[Dict[str, Any]]:
-        """
-        Detects medical terms in clinical text spans to generate hover popover bindings.
-        """
-        found = []
-        t_lower = text.lower()
-        for key, record in self.db.items():
-            if re.search(r"\b" + re.escape(key) + r"\b", t_lower):
-                found.append({
-                    "matched_term": key,
-                    "canonical_name": record["term"],
-                    "short_definition": record["definition"]
-                })
-        return found

@@ -424,7 +424,7 @@
   </main>
 
   <script>
-    const API_BASE = "http://localhost:8000";
+    const API_BASE = (window.location.hostname && window.location.hostname !== "") ? `http://${window.location.hostname}:8000` : "http://localhost:8000";
     let recognition = null;
     let isListening = false;
 
@@ -441,7 +441,6 @@
       const wrap = document.getElementById('vitals-trace');
       wrap.classList.remove('go');
       wrap.classList.add('replay');
-      // force reflow so the animation can restart
       void wrap.offsetWidth;
       wrap.classList.add('go');
     }
@@ -501,16 +500,20 @@
       replayVitalsTrace();
 
       try {
+        console.log(`Sending POST query to ${API_BASE}/query:`, q);
         const res = await fetch(`${API_BASE}/query`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q })
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: q })
         });
         const data = await res.json();
+        console.log("RECEIVED API RESPONSE:", data);
 
         document.getElementById('resp-timestamp').innerText = new Date().toLocaleString('en-US', {
           month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit'
         });
 
-        document.getElementById('resp-definition').innerText = data.definition || `Clinical overview for ${q}.`;
+        document.getElementById('resp-definition').innerText = data.definition || data.summary || `Clinical overview for ${q}.`;
         document.getElementById('resp-normal-range').innerText = data.normal_range || "Target baseline: eGFR ≥ 60 mL/min, UACR < 30 mg/g, HbA1c < 7.0%, BP < 130/80 mmHg.";
         document.getElementById('resp-causes').innerText = data.causes || "Primary risk factors, pathophysiology, and clinical indications.";
         document.getElementById('resp-features').innerText = data.clinical_features || "Symptom presentation, physical examination signs, and laboratory markers.";

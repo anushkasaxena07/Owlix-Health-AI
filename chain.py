@@ -299,13 +299,16 @@ class OwlixChain:
                         f"{med_context_str if med_context_str else 'General clinical practice guidelines active.'}"
                     )
 
-                    logger.info(f"System Prompt Length: {len(system_prompt)} chars | Grounded in {doc_name}")
-
-                    prompt = f"Conversation History:\n{history_str}\nDoctor's Question: {query_clean}"
+                    logger.info(f"--- FULL GEMINI PROMPT PREPARED ---")
+                    logger.info(f"SYSTEM PROMPT:\n{system_prompt}")
+                    logger.info(f"USER PROMPT:\n{prompt}")
 
                     messages = [SystemMessage(content=system_prompt), HumanMessage(content=prompt)]
                     resp = await asyncio.wait_for(self.llm.ainvoke(messages), timeout=4.0)
                     ans_text = resp.content.strip()
+
+                    logger.info(f"--- RAW GEMINI RESPONSE RECEIVED ---")
+                    logger.info(f"RAW TEXT:\n{ans_text}")
 
                     ans = {
                         "mode": "report",

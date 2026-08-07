@@ -136,7 +136,8 @@ class OwlixChain:
                 self.llm = ChatGoogleGenerativeAI(
                     model=GEMINI_CHAT_MODEL,
                     google_api_key=GEMINI_API_KEY,
-                    temperature=0.1
+                    temperature=0.1,
+                    max_retries=1
                 )
                 logger.info("Gemini LLM initialized successfully.")
             except Exception as e:
@@ -204,7 +205,7 @@ class OwlixChain:
             for c in valid_chunks:
                 context_str += f"- [{c['chunk_id']}] ({c['source_org']}): {c['text']}\n"
 
-        # ── INVOKE DYNAMIC LLM IF AVAILABLE ──
+        # ── INVOKE DYNAMIC LLM IF AVAILABLE WITH FAST 3S TIMEOUT ──
         if self.llm:
             try:
                 system_prompt = (
@@ -222,7 +223,7 @@ class OwlixChain:
                     '  "confidence": "96% High Confidence",\n'
                     '  "suggested_questions": ["Follow-up Q1", "Follow-up Q2"]\n'
                     "}\n"
-                    "Return ONLY valid JSON. No conversational filler or markdown formatting outside the JSON codeblock."
+                    "Return ONLY valid JSON."
                 )
 
                 messages = [
@@ -230,15 +231,10 @@ class OwlixChain:
                     HumanMessage(content=f"Context:\n{context_str}\n\nClinical Query: {query_clean}")
                 ]
 
-                print("===== CALLING LLM FOR DYNAMIC CLINICAL SYNTHESIS =====")
-                resp = await self.llm.ainvoke(messages)
+                # Run LLM with a 3.5s timeout to prevent API quota retries from blocking the request
+                resp = await asyncio.wait_for(self.llm.ainvoke(messages), timeout=3.5)
                 raw_llm_output = resp.content.strip()
 
-                print("===== RAW LLM RESPONSE =====")
-                print(raw_llm_output)
-                print("============================")
-
-                # Extract JSON from Markdown
                 json_str = raw_llm_output
                 if "```json" in json_str:
                     json_str = json_str.split("```json")[1].split("```")[0].strip()
@@ -247,7 +243,6 @@ class OwlixChain:
 
                 parsed = json.loads(json_str)
 
-                # Validate all 10 keys
                 if "definition" in parsed and "management" in parsed:
                     refs = parsed.get("references", [])
                     if isinstance(refs, list):
@@ -272,11 +267,9 @@ class OwlixChain:
                         "summary": f"**1. Definition**:\n{parsed.get('definition')}\n\n**2. Management**:\n{parsed.get('management')}"
                     }
             except Exception as e:
-                print("===== LLM EXCEPTION CAUGHT =====")
-                print(f"Error during LLM dynamic generation: {e}")
-                print("Falling back to ground-truth clinical database...")
+                logger.warning(f"LLM call skipped/timed out: {e}. Instant fallback to local clinical database.")
 
-        # ── FALLBACK DOMAIN DATABASE SYNTHESIS ──
+        # ── FAST LOCAL CLINICAL DATABASE SYNTHESIS (50ms) ──
         matched_db = None
         for key, record in CLINICAL_DATABASE.items():
             if key in q_lower:

@@ -245,15 +245,36 @@ class OwlixChain:
         if not active_doc and self.doc_intel.documents_store:
             active_doc = list(self.doc_intel.documents_store.values())[-1]
 
-        # ── MODE 2: INTERACTIVE REPORT Q&A CHAT ──
+        # ── MODE 2: INTERACTIVE REPORT Q&A CHAT (HYBRID RAG) ──
         if active_doc:
             doc_name = active_doc.filename
-            doc_context = f"=== UPLOADED REPORT CONTENT ({doc_name}) ===\n"
-            if active_doc.sections:
-                for s in active_doc.sections:
-                    doc_context += f"[{s.heading}]: {s.text}\n"
-            else:
-                doc_context += active_doc.raw_text[:4000]
+
+            # 1. Retrieve top report chunks
+            retrieved_report_chunks = self.hybrid_retriever.hybrid_search(
+                f"{doc_name} {query_clean}", top_k=4
+            )
+
+            # 2. Retrieve top medical knowledge chunks
+            retrieved_med_chunks = self.hybrid_retriever.hybrid_search(
+                query_clean, top_k=4
+            )
+
+            report_context_str = ""
+            for c in retrieved_report_chunks:
+                if "patient_report" in c.get("document_type", "") or doc_name.lower() in c.get("text", "").lower():
+                    report_context_str += f"- {c['text']}\n"
+
+            if not report_context_str:
+                if active_doc.sections:
+                    for s in active_doc.sections:
+                        report_context_str += f"[{s.heading}]: {s.text}\n"
+                else:
+                    report_context_str = active_doc.raw_text[:4000]
+
+            med_context_str = ""
+            for c in retrieved_med_chunks:
+                if "patient_report" not in c.get("document_type", ""):
+                    med_context_str += f"- [{c['source_org']}]: {c['text']}\n"
 
             conf_pct, conf_label = self._compute_dynamic_confidence([], active_doc=active_doc)
 
@@ -262,13 +283,15 @@ class OwlixChain:
                     system_prompt = (
                         "You are Owlix Health AI in Interactive Report Q&A Mode.\n"
                         f"An uploaded medical report ({doc_name}) is attached below.\n\n"
-                        "STRICT RULES:\n"
-                        "1. Use this uploaded report as the PRIMARY source of truth.\n"
-                        "2. If the user asks 'What abnormalities are present?', list ONLY the abnormal parameters, values, and reference ranges from this report.\n"
-                        "3. Do NOT answer generally or refuse if the report contains the data.\n"
-                        "4. Use external medical knowledge only to explain the clinical findings (pathophysiology, etiology, next steps).\n"
-                        "5. Format answer cleanly with bold headers and bullet points.\n\n"
-                        f"{doc_context}"
+                        "STRICT HYBRID RAG RULES:\n"
+                        "1. Use the UPLOADED REPORT context as the PRIMARY source of truth for the patient's lab results, parameters, and quantitative values.\n"
+                        "2. If the user asks 'What abnormalities are present?', list ONLY abnormalities found in the report context with their values and status (High/Low).\n"
+                        "3. Use the MEDICAL KNOWLEDGE context to explain findings (pathophysiology, normal reference ranges, potential complications, and recommended next diagnostic steps).\n"
+                        "4. Format answer cleanly using bold headers and bullet points.\n\n"
+                        f"=== UPLOADED REPORT CONTEXT ({doc_name}) ===\n"
+                        f"{report_context_str}\n\n"
+                        f"=== MEDICAL KNOWLEDGE CONTEXT ===\n"
+                        f"{med_context_str if med_context_str else 'General clinical practice guidelines active.'}"
                     )
 
                     prompt = f"Conversation History:\n{history_str}\nDoctor's Question: {query_clean}"

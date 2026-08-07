@@ -341,8 +341,8 @@ async def upload_document(file: UploadFile = File(...), session_id: Optional[str
         shutil.copyfileobj(file.file, buffer)
 
     parsed_doc = owlix.doc_intel.parse_file(file_path, file.filename)
-    owlix.chain.register_session_document(session_id, parsed_doc)
-    status = owlix.chain.get_session_status(session_id)
+    owlix.register_session_document(session_id, parsed_doc)
+    status = owlix.get_session_status(session_id)
     return {
         "status": "success",
         "doc_id": parsed_doc.doc_id,
@@ -356,7 +356,7 @@ async def upload_document(file: UploadFile = File(...), session_id: Optional[str
 
 @app.get("/session-status/{session_id}")
 def get_session_status(session_id: str):
-    return owlix.chain.get_session_status(session_id)
+    return owlix.get_session_status(session_id)
 
 
 class ClearDocRequest(BaseModel):
@@ -365,7 +365,7 @@ class ClearDocRequest(BaseModel):
 
 @app.post("/clear-doc")
 def clear_session_document(req: ClearDocRequest):
-    owlix.chain.clear_session_document(req.session_id)
+    owlix.clear_session_document(req.session_id)
     return {"status": "success", "mode": "general"}
 
 

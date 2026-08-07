@@ -331,12 +331,13 @@ def compare_guidelines(req: GuidelineCompareRequest):
 
 
 @app.post("/upload-doc")
-async def upload_document(file: UploadFile = File(...)):
+async def upload_document(file: UploadFile = File(...), session_id: Optional[str] = Form("default")):
     file_path = os.path.join(UPLOAD_DIR, file.filename)
     with open(file_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
 
     parsed_doc = owlix.doc_intel.parse_file(file_path, file.filename)
+    owlix.chain.register_session_document(session_id, parsed_doc)
     return {
         "status": "success",
         "doc_id": parsed_doc.doc_id,

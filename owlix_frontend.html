@@ -438,10 +438,11 @@
       alert(`Uploading report: ${file.name}...`);
       const formData = new FormData();
       formData.append("file", file);
+      formData.append("session_id", SESSION_ID);
       try {
         const res = await fetch(`${API_BASE}/upload-doc`, { method: 'POST', body: formData });
         const data = await res.json();
-        alert(`Report uploaded successfully! Parsed ${data.sections_count || 4} clinical sections.`);
+        alert(`Report '${data.filename}' uploaded & bound to active chat session! You can now ask any question about this report.`);
         sendChatQuery(`Summarize uploaded report ${data.filename}`);
       } catch (e) { alert("Upload failed."); }
     }

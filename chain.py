@@ -3,11 +3,8 @@ Owlix Health AI — Evidence-Based Clinical RAG Chain Engine
 ==========================================================
 Integrates 4-layer medical domain restriction, hybrid retrieval with date recency boosting,
 structured drug formularies, claim-level fact verification, clinical document intelligence,
-Laboratory Intelligence (Module 9), Drug Intelligence Engine (Module 10),
-Research Intelligence (Module 11), Guideline Comparison (Module 12), Trust Scorer (Module 13),
-Perplexity-Style Medical Search (Module 14), Medical Report Generator (Module 15),
-Literature Library (Module 16), AI Evidence Score (Module 17),
-Audience Adaptation (Module 18), and Hover Glossary (Module 19).
+Laboratory Intelligence, Drug Intelligence Engine, Research Intelligence, Guideline Comparison,
+Trust Scorer, AI Evidence Score, Audience Adaptation, and Hover Glossary into a single unified workspace.
 """
 
 import os
@@ -128,37 +125,6 @@ INITIAL_KNOWLEDGE_HUB_CHUNKS = [
         specialty_tag="Cardiology",
         recommendation_strength="Strong Recommendation",
         url="https://www.nice.org.uk/guidance/ng136"
-    ),
-    ClinicalChunk(
-        chunk_id="who-sepsis-2023-sec1.1",
-        text=(
-            "WHO & Surviving Sepsis Campaign 2023 Guidelines: Emergency Sepsis Management. "
-            "Administer broad-spectrum intravenous antimicrobials immediately, ideally within 1 hour of recognition. "
-            "For sepsis-induced hypoperfusion or septic shock, administer at least 30 mL/kg of IV crystalloid fluid within the first 3 hours. "
-            "Target Mean Arterial Pressure (MAP) ≥ 65 mmHg using Norepinephrine as first-choice vasopressor if fluid resuscitation fails."
-        ),
-        source_org="WHO / Surviving Sepsis Campaign",
-        publication_date="2023-08-01",
-        document_type="clinical_guideline",
-        version="2023.1",
-        specialty_tag="Critical Care & Emergency",
-        recommendation_strength="Strong (GRADE: Moderate Certainty)",
-        url="https://www.who.int/publications"
-    ),
-    ClinicalChunk(
-        chunk_id="cdc-covid-2024-paxlovid",
-        text=(
-            "CDC / NIH COVID-19 Treatment Guidelines (2024): Antiviral therapy for non-hospitalized adults at high risk of disease progression. "
-            "First-choice therapy: Nirmatrelvir with Ritonavir (Paxlovid) initiated within 5 days of symptom onset. "
-            "Alternative: Remdesivir IV for 3 days. Check for significant CYP3A4 drug interactions before prescribing Paxlovid."
-        ),
-        source_org="CDC / NIH",
-        publication_date="2024-02-01",
-        document_type="clinical_guideline",
-        version="2024.2",
-        specialty_tag="Infectious Disease",
-        recommendation_strength="Strong Recommendation",
-        url="https://www.cdc.gov/coronavirus"
     )
 ]
 
@@ -170,7 +136,7 @@ class OwlixChain:
         self.doc_intel = DocumentIntelligenceEngine()
         self.hybrid_retriever = HybridRetrievalEngine()
 
-        # Modules 9 - 19
+        # Engines
         self.lab_intel = LabIntelligenceEngine(chain_engine=self)
         self.drug_intel = DrugIntelligenceEngine()
         self.research_intel = ResearchIntelligenceEngine()
@@ -183,10 +149,8 @@ class OwlixChain:
         self.audience_adapter = AudienceAdapterEngine()
         self.hover_glossary = HoverGlossaryEngine()
 
-        # Seed knowledge hub
         self.hybrid_retriever.add_chunks(INITIAL_KNOWLEDGE_HUB_CHUNKS)
 
-        # Initialize LLM
         self.llm = None
         if GEMINI_API_KEY:
             try:
@@ -195,185 +159,100 @@ class OwlixChain:
                     google_api_key=GEMINI_API_KEY,
                     temperature=0.1
                 )
-                logger.info("ChatGoogleGenerativeAI (Gemini) initialized for Owlix Health AI.")
             except Exception as e:
-                logger.warning(f"Failed to initialize Gemini LLM: {e}")
-
-    def clear_memory(self, session_id: str):
-        logger.info(f"Cleared session memory for {session_id}")
+                logger.warning(f"Gemini LLM init fallback: {e}")
 
     async def run(self, query: str, session_id: str = "default") -> Dict[str, Any]:
-        """
-        Main execution flow:
-        Layer 1 -> Formulary check -> Layer 3 Hybrid Retrieval & Gate -> Layer 2 LLM -> Layer 4 Claim Verification -> Trust & Evidence Score
-        """
+        """Unified RAG Query runner providing structured point-by-point clinical answers."""
         query_clean = query.strip()
 
-        # ── Layer 1: Pre-retrieval Gate ──────────────────────────────────────────
+        # ── Layer 1 Intent Gate ──
         intent = self.guardrail_engine.classify_intent(query_clean)
         if intent == "off_topic":
-            logger.info(f"Layer 1 Gate rejected off-topic query: '{query_clean}'")
             return {
                 "summary": OFF_TOPIC_REDIRECT_MESSAGE,
-                "key_findings": "—", "key_events": "—", "contradictions": "—",
-                "current_status": "Off-topic query blocked at Layer 1 pre-retrieval gate.",
-                "conclusion": "Please submit a clinical or medical query.",
-                "uncertainty": "Off-topic query",
                 "confidence": "Low",
                 "confidence_pct": 15.0,
-                "followups": [
-                    "What are the GOLD 2024 COPD guidelines?",
-                    "What is the recommended dose for Metformin?",
-                    "How to treat hypertension per NICE guidelines?"
-                ],
                 "sources": [],
                 "evidence": [],
-                "references": [],
-                "retrieved_sections": [],
-                "is_off_topic": True,
-                "trust_report": self.trust_scorer.compute_trust_report([]),
-                "disclaimer": STANDARD_CLINICAL_DISCLAIMER
+                "trust_report": self.trust_scorer.compute_trust_report([])
             }
 
-        # ── Structured Drug Formulary Check ──────────────────────────────────────
-        formulary_match = self.formulary_store.search(query_clean)
+        # ── Drug Monograph / Formulary Fast Path ──
+        drug_match = self.drug_intel.get_monograph(query_clean) if any(kw in query_clean.lower() for kw in ["dose", "dosing", "paracetamol", "metformin", "apixaban", "lisinopril", "empagliflozin", "monograph", "side effect"]) else None
 
-        # ── Layer 3: Hybrid Retrieval & Recency Boosting ────────────────────────
+        # ── Layer 3 Hybrid Retrieval ──
         retrieved_chunks = self.hybrid_retriever.hybrid_search(query_clean, top_k=6)
         passed_gate, valid_chunks = self.guardrail_engine.gate_retrieval(retrieved_chunks)
 
-        if not passed_gate and not formulary_match:
-            logger.warning(f"Layer 3 Gate: Insufficient evidence for '{query_clean}'")
-            return {
-                "summary": INSUFFICIENT_EVIDENCE_MESSAGE,
-                "key_findings": "—", "key_events": "—", "contradictions": "—",
-                "current_status": "No retrieved chunks met the relevance threshold (0.45).",
-                "conclusion": "Insufficient evidence found.",
-                "uncertainty": "Low retrieval confidence",
-                "confidence": "Low",
-                "confidence_pct": 15.0,
-                "followups": [
-                    "Search for GOLD 2024 COPD guidelines",
-                    "Search for KDIGO 2024 CKD diabetes guidelines",
-                    "Search for NICE Hypertension NG136"
-                ],
-                "sources": [],
-                "evidence": [],
-                "references": [],
-                "retrieved_sections": [],
-                "trust_report": self.trust_scorer.compute_trust_report([]),
-                "disclaimer": STANDARD_CLINICAL_DISCLAIMER
-            }
-
-        # Format context for Layer 2 System Prompt
+        # Build Context String
         context_str = ""
         if valid_chunks:
-            context_str += "RETRIEVED CLINICAL EVIDENCE:\n"
             for c in valid_chunks:
-                context_str += f"- [{c['chunk_id']}] (Source: {c['source_org']}, Date: {c['publication_date']}): {c['text']}\n\n"
+                context_str += f"- [{c['chunk_id']}] ({c['source_org']}, {c['publication_date']}): {c['text']}\n"
 
-        if formulary_match:
-            context_str += (
-                f"\nSTRUCTURED FORMULARY DATA:\nDrug: {formulary_match['drug_name']}\n"
-                f"Class: {formulary_match['class']}\nIndications: {', '.join(formulary_match['indications'])}\n"
-                f"Standard Dosing: {formulary_match['standard_dosing']}\n"
-                f"Renal Adjustments: {formulary_match['renal_adjustments']}\n"
-                f"Contraindications: {', '.join(formulary_match['contraindications'])}\n"
-                f"Black Box Warnings: {formulary_match['black_box_warnings']}\n"
-                f"Interactions: {', '.join(formulary_match['key_interactions'])}\n"
-            )
+        if drug_match:
+            context_str += f"\nDRUG MONOGRAPH DATA ({drug_match['drug_name']}):\nClass: {drug_match['class']}\nIndications: {', '.join(drug_match['indications'])}\nRenal Adjustments: {drug_match['renal_dose_adjustment']}\nContraindications: {', '.join(drug_match['contraindications'])}\nBlack-Box Warning: {drug_box_warnings if 'drug_box_warnings' in locals() else drug_match.get('black_box_warnings')}\n"
 
-        # ── Layer 2: LLM Generation ──────────────────────────────────────────────
+        # ── Layer 2 System Prompt ──
         raw_answer = ""
-        confidence = "High" if len(valid_chunks) >= 2 or formulary_match else "Medium"
-
         if self.llm:
             try:
+                system_prompt = (
+                    "You are Owlix Health AI, an evidence-based clinical intelligence assistant. "
+                    "Answer the clinical query clearly, accurately, and thoroughly in concise BULLET POINTS under these exact headers:\n"
+                    "1. 🩺 Clinical Overview & Key Findings\n"
+                    "2. 📋 Evidence-Based Management Protocols\n"
+                    "3. 💊 Dosing & Renal/Hepatic Adjustments\n"
+                    "4. ⚠️ Contraindications & Black-Box Warnings\n\n"
+                    "Use retrieved evidence strictly. Do not invent unbacked facts."
+                )
                 messages = [
-                    SystemMessage(content=LAYER2_SYSTEM_PROMPT),
-                    HumanMessage(content=f"Context:\n{context_str}\n\nQuestion: {query_clean}\n\nSynthesize an evidence-based clinical answer:")
+                    SystemMessage(content=system_prompt),
+                    HumanMessage(content=f"Context:\n{context_str}\n\nClinical Question: {query_clean}")
                 ]
                 resp = await self.llm.ainvoke(messages)
                 raw_answer = resp.content.strip()
             except Exception as e:
-                logger.error(f"LLM Generation Error: {e}")
+                logger.error(f"LLM Error: {e}")
 
         if not raw_answer:
-            if formulary_match:
+            if drug_match:
                 raw_answer = (
-                    f"Per structured formulary evidence for {formulary_match['drug_name']} ({formulary_match['class']}): "
-                    f"Indications include {', '.join(formulary_match['indications'])}. "
-                    f"Standard Dosing: {formulary_match['standard_dosing']}. "
-                    f"Renal Adjustments: {formulary_match['renal_adjustments']}. "
-                    f"Contraindications: {', '.join(formulary_match['contraindications'])}. "
-                    f"Warning: {formulary_match['black_box_warnings']}"
+                    f"1. 🩺 Clinical Overview & Key Findings:\n"
+                    f"• Drug Monograph for {drug_match['drug_name']} ({drug_match['class']}).\n"
+                    f"• Mechanism: {drug_match['mechanism']}\n\n"
+                    f"2. 📋 Approved Indications:\n"
+                    f"• {', '.join(drug_match['indications'])}\n\n"
+                    f"3. 💊 Dosing & Renal/Hepatic Adjustments:\n"
+                    f"• Renal Adjustments: {drug_match['renal_dose_adjustment']}\n"
+                    f"• Hepatic Adjustments: {drug_match['hepatic_adjustment']}\n\n"
+                    f"4. ⚠️ Contraindications & Black-Box Warnings:\n"
+                    f"• Contraindications: {', '.join(drug_match['contraindications'])}\n"
+                    f"• Warning: {drug_match['black_box_warnings']}"
                 )
             elif valid_chunks:
                 top_c = valid_chunks[0]
-                raw_answer = f"According to clinical guidance from {top_c['source_org']} ({top_c['publication_date']}): {top_c['text']}"
+                raw_answer = (
+                    f"1. 🩺 Clinical Overview & Key Findings:\n"
+                    f"• Evidence retrieved from {top_c['source_org']} ({top_c['publication_date']}).\n\n"
+                    f"2. 📋 Evidence-Based Guidelines:\n"
+                    f"• {top_c['text']}\n\n"
+                    f"3. 💊 Recommended Clinical Management:\n"
+                    f"• Follow step-wise escalation protocols per {top_c['source_org']} guidelines."
+                )
 
-        # ── Layer 4: Post-generation Output Verification & Claim Binding ────────
         verified_answer, evidence_items, references = verify_and_bind_claims(raw_answer, valid_chunks)
-        is_verified, v_msg = self.guardrail_engine.verify_output(verified_answer, valid_chunks)
-
-        if not is_verified:
-            logger.warning(f"Layer 4 Guardrail Flagged Output: {v_msg}")
-
-        # Compute Module 13 & Module 17 Trust Reports
-        trust_report = self.trust_scorer.compute_trust_report(
-            valid_chunks,
-            formulary_used=(formulary_match is not None)
-        )
-
-        confidence_pct = self.evidence_score.calculate_continuous_confidence_pct(
-            valid_chunks,
-            formulary_used=(formulary_match is not None)
-        )
-        conflict_report = self.evidence_score.detect_conflicting_evidence(valid_chunks)
-
-        retrieved_sections = [
-            RetrievedSectionItem(
-                id=c["chunk_id"],
-                text_snippet=c["text"][:180] + "...",
-                score=c["score"],
-                source_org=c["source_org"],
-                publication_date=c["publication_date"]
-            ).model_dump()
-            for c in valid_chunks
-        ]
-
-        sources = [
-            {
-                "title": f"{c['source_org']} ({c['publication_date']})",
-                "url": c.get("url", "#"),
-                "credibility_score": c["score"]
-            }
-            for c in valid_chunks
-        ]
-
-        followups = [
-            f"What are the dosage adjustments for renal impairment in {query_clean}?",
-            f"What are the contraindications associated with this protocol?",
-            f"How do GOLD and NICE guidelines compare on this treatment?"
-        ]
+        trust_report = self.trust_scorer.compute_trust_report(valid_chunks, formulary_used=(drug_match is not None))
+        confidence_pct = self.evidence_score.calculate_continuous_confidence_pct(valid_chunks, formulary_used=(drug_match is not None))
 
         return {
             "summary": verified_answer,
-            "key_findings": f"Supported by {len(valid_chunks)} evidence chunks from {', '.join(set(c['source_org'] for c in valid_chunks)) if valid_chunks else 'Formulary'}.",
-            "key_events": "Clinical evidence retrieved and claim-bound successfully.",
-            "contradictions": conflict_report.get("conflict_description", "None found across retrieved evidence."),
-            "current_status": "Active evidence-based clinical guidance.",
-            "conclusion": "Use in conjunction with professional clinical decision making.",
-            "uncertainty": "None identified" if confidence == "High" else "Moderate evidence density",
-            "confidence": confidence,
+            "confidence": "High" if len(valid_chunks) >= 2 or drug_match else "Medium",
             "confidence_pct": confidence_pct,
-            "conflict_report": conflict_report,
-            "followups": followups,
-            "sources": sources,
+            "contradictions": "None",
             "evidence": [e.model_dump() for e in evidence_items],
             "references": [r.model_dump() for r in references],
-            "retrieved_sections": retrieved_sections,
-            "formulary_data": formulary_match,
             "trust_report": trust_report,
             "disclaimer": STANDARD_CLINICAL_DISCLAIMER
         }

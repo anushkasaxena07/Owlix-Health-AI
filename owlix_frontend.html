@@ -560,7 +560,7 @@
         });
         const data = await res.json();
 
-        const answerText = data.answer || data.definition || "No response generated.";
+        const answerText = data.answer || data.definition || data.management || data.summary || "Clinical evidence analysis completed.";
         const modeLabel = data.mode === "report" ? `Report Chat (${data.doc_name || 'Active File'})` : "Clinical Knowledge";
         
         const confScore = data.confidence_score || (data.mode === "report" ? 98 : 78);

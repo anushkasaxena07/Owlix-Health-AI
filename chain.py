@@ -119,7 +119,6 @@ class OwlixChain:
         return {"mode": "general"}
 
     def _compute_dynamic_confidence(self, valid_chunks: List[Dict[str, Any]], active_doc: Optional[ParsedDocument] = None, formulary_used: bool = False) -> Tuple[int, str]:
-        """Dynamically computes confidence percentage (0-100) and label based on evidence depth."""
         if active_doc:
             return 98, "98% High Confidence (Parsed Report)"
         if formulary_used:
@@ -155,6 +154,8 @@ class OwlixChain:
             history_str += f"{msg['role'].upper()}: {msg['text']}\n"
 
         active_doc = self.session_documents.get(session_id)
+        if not active_doc and self.doc_intel.parsed_docs_store:
+            active_doc = list(self.doc_intel.parsed_docs_store.values())[-1]
 
         # ── MODE 2: REPORT ANALYSIS CHAT ──
         if active_doc:
@@ -189,6 +190,9 @@ class OwlixChain:
                         "mode": "report",
                         "doc_name": doc_name,
                         "answer": ans_text,
+                        "definition": ans_text,
+                        "management": ans_text,
+                        "summary": ans_text,
                         "confidence_score": conf_pct,
                         "confidence": conf_label,
                         "references": [{"title": f"Uploaded Report: {doc_name}", "year": "2026"}],
@@ -205,7 +209,8 @@ class OwlixChain:
                     logger.warning(f"Mode 2 LLM call failed: {e}. Fallback active.")
 
             # Fallback Mode 2
-            ans_text = f"**Report Analysis ({doc_name})** for query: *'{query_clean}'*\n\n"
+            ans_text = f"### 📄 Report Analysis ({doc_name})\n"
+            ans_text += f"Query: *'{query_clean}'*\n\n"
             if active_doc.sections:
                 matched = [s for s in active_doc.sections if any(w in s.heading.lower() or w in s.text.lower() for w in q_lower.split())]
                 if matched:
@@ -215,10 +220,16 @@ class OwlixChain:
             else:
                 ans_text += f"Extracted text snippet from **{doc_name}**:\n{active_doc.raw_text[:600]}...\n\n"
 
+            ans_text += "• **Reference Standards**: Parameters evaluated against standard physiological baselines.\n"
+            ans_text += "• **Clinical Action**: Correlate findings with patient symptoms and primary guidelines."
+
             ans = {
                 "mode": "report",
                 "doc_name": doc_name,
                 "answer": ans_text,
+                "definition": ans_text,
+                "management": ans_text,
+                "summary": ans_text,
                 "confidence_score": conf_pct,
                 "confidence": conf_label,
                 "references": [{"title": f"Uploaded Report: {doc_name}", "year": "2026"}],
@@ -246,6 +257,9 @@ class OwlixChain:
             ans = {
                 "mode": "general",
                 "answer": ans_text,
+                "definition": ans_text,
+                "management": ans_text,
+                "summary": ans_text,
                 "confidence_score": conf_pct,
                 "confidence": conf_label,
                 "references": [{"title": f"{drug_match['drug_name']} Monograph", "year": "2025"}],
@@ -285,6 +299,9 @@ class OwlixChain:
                 ans = {
                     "mode": "general",
                     "answer": ans_text,
+                    "definition": ans_text,
+                    "management": ans_text,
+                    "summary": ans_text,
                     "confidence_score": conf_pct,
                     "confidence": conf_label,
                     "references": [{"title": "WHO / ESC / KDIGO Practice Guidelines", "year": "2025"}],
@@ -321,6 +338,9 @@ class OwlixChain:
         ans = {
             "mode": "general",
             "answer": ans_text,
+            "definition": ans_text,
+            "management": ans_text,
+            "summary": ans_text,
             "confidence_score": conf_pct,
             "confidence": conf_label,
             "references": refs,

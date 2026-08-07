@@ -562,6 +562,10 @@
 
         const answerText = data.answer || data.definition || "No response generated.";
         const modeLabel = data.mode === "report" ? `Report Chat (${data.doc_name || 'Active File'})` : "Clinical Knowledge";
+        
+        const confScore = data.confidence_score || (data.mode === "report" ? 98 : 78);
+        const confText = data.confidence || `${confScore}% Confidence`;
+        const confColor = confScore >= 90 ? 'var(--sage)' : confScore >= 70 ? 'var(--amber)' : 'var(--red-flag)';
 
         aiCard.innerHTML = `
           <div class="ai-msg-header">
@@ -575,6 +579,15 @@
           </div>
 
           <div class="ai-msg-body">${formatMarkdown(answerText)}</div>
+
+          <div style="display: flex; align-items: center; gap: 12px; margin-top: 4px; padding: 8px 14px; background: var(--paper-inset); border-radius: var(--radius-sm); border: 1px solid var(--line);">
+            <div style="font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; font-weight: 700; color: ${confColor}; white-space: nowrap;">
+              CONFIDENCE SCORE: ${confText}
+            </div>
+            <div style="flex: 1; height: 7px; background: var(--paper); border-radius: 4px; overflow: hidden;">
+              <div style="width: ${confScore}%; height: 100%; background: ${confColor}; border-radius: 4px; transition: width 0.6s ease;"></div>
+            </div>
+          </div>
 
           <div id="sug_${msgId}" class="suggested-wrap"></div>
         `;

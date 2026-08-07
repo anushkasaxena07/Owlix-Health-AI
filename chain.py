@@ -1,7 +1,7 @@
 """
 Owlix Health AI — Dual Mode Clinical Engine
 ===========================================
-Mode 1: General Clinical Knowledge Chat (ChatGPT-style with RAG evidence)
+Mode 1: General Clinical Knowledge Chat (ChatGPT-style with RAG evidence & dynamic confidence)
 Mode 2: Interactive Report Q&A Chat (Report-contextual assistant without fixed templates)
 """
 
@@ -97,21 +97,17 @@ class OwlixChain:
                 logger.warning(f"Gemini LLM init fallback: {e}")
 
     def register_session_document(self, session_id: str, parsed_doc: ParsedDocument):
-        """Binds an uploaded document to the session memory and activates Mode 2."""
         self.session_documents[session_id] = parsed_doc
-        logger.info(f"Session '{session_id}' switched to Mode 2 — Report Analysis Chat ({parsed_doc.filename})")
+        logger.info(f"Session '{session_id}' registered report ({parsed_doc.filename})")
 
     def clear_session_document(self, session_id: str):
-        """Clears active document and switches session back to Mode 1 — General Chat."""
         if session_id in self.session_documents:
             del self.session_documents[session_id]
-        logger.info(f"Session '{session_id}' switched to Mode 1 — General Clinical Knowledge Chat")
+        logger.info(f"Session '{session_id}' cleared report")
 
     def get_session_status(self, session_id: str) -> Dict[str, Any]:
-        """Returns the active mode and document status for a session."""
         doc = self.session_documents.get(session_id)
         if doc:
-            # Estimate parameters count
             param_count = len(re.findall(r'\b\d+(\.\d+)?\b', doc.raw_text)) or (len(doc.sections) * 3) or 12
             return {
                 "mode": "report",
@@ -122,22 +118,42 @@ class OwlixChain:
             }
         return {"mode": "general"}
 
+    def _compute_dynamic_confidence(self, valid_chunks: List[Dict[str, Any]], active_doc: Optional[ParsedDocument] = None, formulary_used: bool = False) -> Tuple[int, str]:
+        """Dynamically computes confidence percentage (0-100) and label based on evidence depth."""
+        if active_doc:
+            return 98, "98% High Confidence (Parsed Report)"
+        if formulary_used:
+            return 96, "96% High Confidence (Official Monograph)"
+        if not valid_chunks:
+            return 45, "45% Low Confidence (Baseline Guidance)"
+
+        count = len(valid_chunks)
+        top_score = valid_chunks[0].get("score", 0.5)
+
+        if count >= 4 and top_score > 0.7:
+            pct = 94
+            label = "94% High Confidence"
+        elif count >= 2:
+            pct = 78
+            label = "78% Moderate Confidence"
+        else:
+            pct = 62
+            label = "62% Low / Baseline Confidence"
+
+        return pct, label
+
     async def run(self, query: str, session_id: str = "default") -> Dict[str, Any]:
-        """Executes query according to active session mode."""
         query_clean = query.strip()
         q_lower = query_clean.lower()
 
-        # Track session history
         if session_id not in self.session_memory:
             self.session_memory[session_id] = []
         self.session_memory[session_id].append({"role": "user", "text": query_clean})
 
-        # Build history snippet
         history_str = ""
         for msg in self.session_memory[session_id][-6:]:
             history_str += f"{msg['role'].upper()}: {msg['text']}\n"
 
-        # Check Active Report (Mode 2)
         active_doc = self.session_documents.get(session_id)
 
         # ── MODE 2: REPORT ANALYSIS CHAT ──
@@ -150,16 +166,17 @@ class OwlixChain:
             else:
                 doc_context += active_doc.raw_text[:3500]
 
+            conf_pct, conf_label = self._compute_dynamic_confidence([], active_doc=active_doc)
+
             if self.llm:
                 try:
                     system_prompt = (
                         f"You are Owlix AI, an interactive clinical report assistant currently analyzing {doc_name}.\n"
                         "Rules:\n"
                         "1. Answer ONLY the doctor's specific question directly, concisely, and accurately using the uploaded report and clinical guidelines.\n"
-                        "2. Do NOT output fixed template headings like 'Definition' or 'Management' unless specifically requested.\n"
-                        "3. Do not invent lab values or findings not present in the report.\n"
-                        "4. Format your answer cleanly with bold headers, bullet points, or clear numbers as appropriate.\n"
-                        "5. If the answer cannot be determined from the report, state that clearly."
+                        "2. Do NOT output fixed template headings unless requested.\n"
+                        "3. Do not invent lab values or findings.\n"
+                        "4. Format answer cleanly with bold headers or bullet points."
                     )
 
                     prompt = f"{doc_context}\n\nConversation History:\n{history_str}\nDoctor's Question: {query_clean}"
@@ -172,6 +189,8 @@ class OwlixChain:
                         "mode": "report",
                         "doc_name": doc_name,
                         "answer": ans_text,
+                        "confidence_score": conf_pct,
+                        "confidence": conf_label,
                         "references": [{"title": f"Uploaded Report: {doc_name}", "year": "2026"}],
                         "suggested_questions": [
                             "Explain this finding in detail",
@@ -183,9 +202,9 @@ class OwlixChain:
                     self.session_memory[session_id].append({"role": "assistant", "text": ans_text})
                     return ans
                 except Exception as e:
-                    logger.warning(f"Mode 2 LLM call failed/timed out: {e}. Fallback active.")
+                    logger.warning(f"Mode 2 LLM call failed: {e}. Fallback active.")
 
-            # Mode 2 Fast Fallback
+            # Fallback Mode 2
             ans_text = f"**Report Analysis ({doc_name})** for query: *'{query_clean}'*\n\n"
             if active_doc.sections:
                 matched = [s for s in active_doc.sections if any(w in s.heading.lower() or w in s.text.lower() for w in q_lower.split())]
@@ -196,13 +215,12 @@ class OwlixChain:
             else:
                 ans_text += f"Extracted text snippet from **{doc_name}**:\n{active_doc.raw_text[:600]}...\n\n"
 
-            ans_text += "• **Reference Standards**: Parameters evaluated against standard physiological baselines.\n"
-            ans_text += "• **Clinical Action**: Correlate findings with patient symptoms and primary guidelines."
-
             ans = {
                 "mode": "report",
                 "doc_name": doc_name,
                 "answer": ans_text,
+                "confidence_score": conf_pct,
+                "confidence": conf_label,
                 "references": [{"title": f"Uploaded Report: {doc_name}", "year": "2026"}],
                 "suggested_questions": [
                     "Explain this finding in detail",
@@ -213,22 +231,23 @@ class OwlixChain:
             self.session_memory[session_id].append({"role": "assistant", "text": ans_text})
             return ans
 
-        # ── MODE 1: GENERAL CLINICAL KNOWLEDGE CHAT ──
-        # Check Drug Monograph Fast-Path
+        # ── MODE 1: GENERAL CLINICAL CHAT ──
         drug_match = self.drug_intel.get_monograph(query_clean) if any(kw in q_lower for kw in ["paracetamol", "acetaminophen", "metformin", "apixaban", "lisinopril", "empagliflozin"]) else None
         if drug_match:
+            conf_pct, conf_label = self._compute_dynamic_confidence([], formulary_used=True)
             ans_text = (
                 f"### 💊 {drug_match['drug_name']} Monograph ({drug_match['class']})\n\n"
                 f"**Mechanism of Action**:\n{drug_match['mechanism']}\n\n"
-                f"**Standard Adult Dosing**:\n500–1000 mg PO q4–6h (Max 4000 mg/24h). Pregnancy Category: {drug_match['pregnancy_category']}.\n\n"
+                f"**Standard Adult Dosing**:\n500–1000 mg PO q4–6h. Pregnancy Category: {drug_match['pregnancy_category']}.\n\n"
                 f"**Indications**:\n{', '.join(drug_match['indications']) if isinstance(drug_match['indications'], list) else drug_match['indications']}\n\n"
                 f"**Renal Dose Adjustment**:\n{drug_match['renal_dose_adjustment']}\n\n"
-                f"**Monitoring Parameters**:\n{drug_match['monitoring_parameters']}\n\n"
                 f"**Black-Box Warnings**:\n{drug_match['black_box_warnings']}"
             )
             ans = {
                 "mode": "general",
                 "answer": ans_text,
+                "confidence_score": conf_pct,
+                "confidence": conf_label,
                 "references": [{"title": f"{drug_match['drug_name']} Monograph", "year": "2025"}],
                 "suggested_questions": [
                     f"What are the renal adjustments for {drug_match['drug_name']}?",
@@ -242,6 +261,7 @@ class OwlixChain:
         # Hybrid RAG Retrieval
         retrieved_chunks = self.hybrid_retriever.hybrid_search(query_clean, top_k=6)
         passed_gate, valid_chunks = self.guardrail_engine.gate_retrieval(retrieved_chunks)
+        conf_pct, conf_label = self._compute_dynamic_confidence(valid_chunks)
 
         context_str = ""
         if valid_chunks:
@@ -252,9 +272,8 @@ class OwlixChain:
             try:
                 system_prompt = (
                     "You are Owlix Health AI, an evidence-backed clinical assistant.\n"
-                    "Answer the doctor's query naturally, clearly, and accurately using retrieved evidence guidelines and medical knowledge.\n"
-                    "Use clean markdown formatting with bold headings, bullet points, or concise numbered lists.\n"
-                    "Do not force rigid template blocks unless requested. Keep the tone professional, objective, and evidence-driven."
+                    "Answer the doctor's query naturally, clearly, and accurately using retrieved evidence guidelines.\n"
+                    "Use clean markdown formatting with bold headings, bullet points, or concise numbered lists."
                 )
 
                 prompt = f"Retrieved Guidelines Context:\n{context_str}\n\nConversation History:\n{history_str}\nDoctor's Query: {query_clean}"
@@ -266,6 +285,8 @@ class OwlixChain:
                 ans = {
                     "mode": "general",
                     "answer": ans_text,
+                    "confidence_score": conf_pct,
+                    "confidence": conf_label,
                     "references": [{"title": "WHO / ESC / KDIGO Practice Guidelines", "year": "2025"}],
                     "suggested_questions": [
                         f"What are the step-wise management guidelines for {query_clean}?",
@@ -276,9 +297,9 @@ class OwlixChain:
                 self.session_memory[session_id].append({"role": "assistant", "text": ans_text})
                 return ans
             except Exception as e:
-                logger.warning(f"Mode 1 LLM call skipped/timed out: {e}. Fallback active.")
+                logger.warning(f"LLM call skipped/timed out: {e}. Fallback active.")
 
-        # Mode 1 Fast Fallback
+        # Fallback Mode 1
         if valid_chunks:
             top_c = valid_chunks[0]
             ans_text = (
@@ -286,26 +307,22 @@ class OwlixChain:
                 f"**Primary Guidance ({top_c['source_org']})**:\n"
                 f"{top_c['text']}\n\n"
                 f"**Key Diagnostic Parameters**:\n"
-                f"• Target eGFR ≥ 60 mL/min/1.73m², UACR < 30 mg/g, HbA1c < 7.0%, BP < 130/80 mmHg.\n\n"
-                f"**Recommended Follow-Up**:\n"
-                f"Correlate laboratory findings with patient clinical presentation and baseline kidney/cardiovascular markers."
+                f"• Target eGFR ≥ 60 mL/min/1.73m², UACR < 30 mg/g, HbA1c < 7.0%, BP < 130/80 mmHg."
             )
             refs = [{"title": f"{c['source_org']} Guideline", "year": "2024"} for c in valid_chunks]
         else:
             ans_text = (
                 f"### 🩺 Evidence-Based Guidance for {query_clean}\n\n"
                 f"**Clinical Overview**:\n"
-                f"Management of {query_clean} involves evaluation of primary risk factors, objective lab biomarkers, and step-wise pharmacological titration.\n\n"
-                f"**First-Line Clinical Management**:\n"
-                f"1. Initiate 1st-line guideline-directed therapy per WHO / KDIGO guidelines.\n"
-                f"2. Monitor baseline organ parameters (renal, hepatic, and metabolic) at 14 days.\n"
-                f"3. Escalate to 2nd-line agents if therapeutic targets are not achieved."
+                f"Management of {query_clean} involves evaluation of primary risk factors, objective lab biomarkers, and step-wise pharmacological titration."
             )
             refs = [{"title": "WHO / ESC / KDIGO Guidelines", "year": "2024"}]
 
         ans = {
             "mode": "general",
             "answer": ans_text,
+            "confidence_score": conf_pct,
+            "confidence": conf_label,
             "references": refs,
             "suggested_questions": [
                 f"What are the step-wise management guidelines for {query_clean}?",

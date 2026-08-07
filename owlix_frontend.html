@@ -2,13 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Owlix Health AI — Clinical Assistant</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Owlix Health AI — Clinical Chat Assistant</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
+      /* DEFAULT DARK MODE PALETTE */
       --paper: #070a12;
       --paper-card: #0f172a;
       --paper-inset: #1e293b;
@@ -81,6 +82,7 @@
       flex-direction: column;
       align-items: center;
       transition: background-color 0.3s, color 0.3s;
+      -webkit-tap-highlight-color: transparent;
     }
 
     /* HEADER */
@@ -88,57 +90,56 @@
       width: 100%;
       background: var(--paper-card);
       border-bottom: 1px solid var(--line-strong);
-      padding: 1.1rem 2rem 0;
+      padding: 0.9rem 1.5rem 0;
       position: sticky; top: 0; z-index: 100;
     }
     .header-row {
       display: flex; justify-content: space-between; align-items: center;
-      padding-bottom: 0.9rem;
+      padding-bottom: 0.75rem; flex-wrap: wrap; gap: 10px;
     }
 
-    .brand-container { display: flex; align-items: center; gap: 14px; }
+    .brand-container { display: flex; align-items: center; gap: 12px; }
     .brand-icon {
-      width: 42px; height: 42px; border-radius: 50%;
+      width: 38px; height: 38px; border-radius: 50%;
       background: linear-gradient(135deg, var(--teal-deep), var(--teal));
       display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0; box-shadow: 0 0 16px rgba(6, 182, 212, 0.3);
+      flex-shrink: 0; box-shadow: 0 0 14px rgba(6, 182, 212, 0.3);
     }
     .brand-title {
-      font-family: 'Newsreader', serif; font-size: 1.5rem; font-weight: 600;
+      font-family: 'Newsreader', serif; font-size: 1.4rem; font-weight: 600;
       color: var(--ink); letter-spacing: -0.01em;
     }
     .brand-subtitle {
-      font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; letter-spacing: 0.09em;
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; letter-spacing: 0.08em;
       color: var(--teal); text-transform: uppercase; margin-top: 2px;
     }
 
-    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .mode-badge {
-      font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; font-weight: 700;
-      padding: 6px 14px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.05em;
-      display: flex; align-items: center; gap: 6px;
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem; font-weight: 700;
+      padding: 6px 12px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.04em;
+      display: flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.15s;
     }
     .mode-badge.mode-general { background: var(--sage-tint); color: var(--sage); border: 1px solid var(--sage); }
     .mode-badge.mode-report { background: var(--teal-tint); color: var(--teal); border: 1px solid var(--teal); }
 
-    .btn-theme-toggle {
+    .btn-header-action {
       background: var(--paper-inset); border: 1px solid var(--line-strong); color: var(--ink);
-      font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; font-weight: 600;
-      padding: 8px 14px; border-radius: 20px; cursor: pointer; transition: all 0.2s;
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.76rem; font-weight: 600;
+      padding: 7px 12px; border-radius: 20px; cursor: pointer; transition: all 0.15s; min-height: 36px;
     }
-    .btn-theme-toggle:hover { border-color: var(--teal); color: var(--teal); }
+    .btn-header-action:hover { border-color: var(--teal); color: var(--teal); }
 
     .btn-upload-report {
       background: var(--paper-card); border: 1px solid var(--teal); color: var(--teal);
       font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.78rem; font-weight: 600; letter-spacing: 0.03em;
-      padding: 8px 16px; border-radius: 20px; cursor: pointer; transition: all 0.15s;
+      font-size: 0.76rem; font-weight: 600; padding: 7px 14px; border-radius: 20px; cursor: pointer; transition: all 0.15s; min-height: 36px;
     }
     .btn-upload-report:hover { background: var(--teal); color: #000; }
 
     /* ECG Trace */
-    .vitals-trace { width: 100%; height: 22px; overflow: hidden; }
+    .vitals-trace { width: 100%; height: 20px; overflow: hidden; }
     .vitals-trace svg { width: 100%; height: 100%; display: block; }
     .vitals-trace path {
       fill: none; stroke: var(--teal); stroke-width: 1.8;
@@ -150,127 +151,135 @@
     @keyframes traceIn { to { stroke-dashoffset: 0; } }
 
     main {
-      width: 100%; max-width: 900px; padding: 1.75rem 1.5rem 7rem;
-      display: flex; flex-direction: column; gap: 1.5rem;
+      width: 100%; max-width: 900px; padding: 1.5rem 1.25rem 9rem;
+      display: flex; flex-direction: column; gap: 1.25rem;
     }
 
     /* SMART ACTIVE REPORT BANNER (MODE 2) */
     .active-report-banner {
-      background: linear-gradient(135deg, rgba(6, 182, 212, 0.12), rgba(15, 23, 42, 0.95));
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.14), rgba(15, 23, 42, 0.95));
       border: 1px solid var(--teal);
       border-radius: var(--radius-lg);
-      padding: 1.1rem 1.5rem;
+      padding: 1rem 1.25rem;
       display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; flex-wrap: wrap;
       box-shadow: 0 8px 24px rgba(6, 182, 212, 0.15);
-      animation: fadeIn 0.3s ease;
     }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 
-    .report-banner-info { display: flex; align-items: center; gap: 14px; }
+    .report-banner-info { display: flex; align-items: center; gap: 12px; }
     .report-banner-icon {
-      width: 40px; height: 40px; border-radius: 10px; background: rgba(6, 182, 212, 0.2);
+      width: 38px; height: 38px; border-radius: 10px; background: rgba(6, 182, 212, 0.2);
       display: flex; align-items: center; justify-content: center; color: var(--teal);
       flex-shrink: 0;
     }
-    .report-banner-title { font-family: 'IBM Plex Mono', monospace; font-size: 0.95rem; font-weight: 700; color: var(--ink); }
-    .report-banner-subtitle { font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; color: var(--teal); margin-top: 3px; }
+    .report-banner-title { font-family: 'IBM Plex Mono', monospace; font-size: 0.9rem; font-weight: 700; color: var(--ink); word-break: break-all; }
+    .report-banner-subtitle { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; color: var(--teal); margin-top: 2px; }
 
-    .report-banner-actions { display: flex; gap: 10px; }
+    .report-banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .btn-banner-action {
-      background: var(--paper-inset); border: 1px solid var(--line-strong); color: var(--ink-muted);
-      font-family: 'IBM Plex Mono', monospace; font-size: 0.76rem; font-weight: 600;
-      padding: 7px 14px; border-radius: 20px; cursor: pointer; transition: all 0.15s;
+      background: var(--paper-inset); border: 1px solid var(--line-strong); color: var(--ink);
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem; font-weight: 600;
+      padding: 6px 12px; border-radius: 20px; cursor: pointer; transition: all 0.15s; min-height: 34px;
     }
     .btn-banner-action:hover { border-color: var(--teal); color: var(--teal); }
     .btn-banner-action.danger:hover { border-color: var(--red-flag); color: var(--red-flag); }
 
     /* CHAT STREAM */
-    .chat-stream { display: flex; flex-direction: column; gap: 1.5rem; width: 100%; }
+    .chat-stream { display: flex; flex-direction: column; gap: 1.25rem; width: 100%; }
 
     /* USER MESSAGE BUBBLE */
     .user-msg-card {
       align-self: flex-end;
       background: linear-gradient(135deg, var(--teal-deep), var(--teal));
       color: #fff;
-      padding: 0.9rem 1.3rem;
+      padding: 0.85rem 1.2rem;
       border-radius: 16px 16px 4px 16px;
       font-family: 'IBM Plex Sans', sans-serif;
-      font-size: 0.98rem; line-height: 1.5;
-      max-width: 80%;
+      font-size: 0.95rem; line-height: 1.5;
+      max-width: 85%;
       box-shadow: 0 4px 16px rgba(6, 182, 212, 0.25);
+      word-break: break-word;
     }
 
     /* AI ANSWER CARD (NATURAL MARKDOWN) */
     .ai-msg-card {
       background: var(--paper-card); border: 1px solid var(--line-strong); border-radius: var(--radius-lg);
-      padding: 1.5rem 1.75rem; display: flex; flex-direction: column; gap: 1rem;
-      box-shadow: 0 8px 30px rgba(0,0,0,0.3); width: 100%;
+      padding: 1.25rem 1.4rem; display: flex; flex-direction: column; gap: 0.85rem;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.3); width: 100%; word-break: break-word;
     }
     .ai-msg-header {
       display: flex; justify-content: space-between; align-items: center;
-      border-bottom: 1px solid var(--line); padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--line); padding-bottom: 0.65rem; gap: 10px;
     }
-    .ai-msg-title { font-family: 'Newsreader', serif; font-size: 1.25rem; font-weight: 600; color: var(--ink); }
-    .ai-msg-body { font-size: 0.98rem; line-height: 1.75; color: var(--ink); white-space: pre-wrap; }
-    .ai-msg-body h3 { font-family: 'Newsreader', serif; font-size: 1.15rem; color: var(--teal); margin-top: 0.5rem; }
-    .ai-msg-body p { margin-bottom: 0.5rem; }
-    .ai-msg-body ul { margin-left: 1.2rem; margin-bottom: 0.5rem; }
+    .ai-msg-title { font-family: 'Newsreader', serif; font-size: 1.2rem; font-weight: 600; color: var(--ink); }
+    .ai-msg-body { font-size: 0.95rem; line-height: 1.7; color: var(--ink); white-space: pre-wrap; }
+    .ai-msg-body h3 { font-family: 'Newsreader', serif; font-size: 1.1rem; color: var(--teal); margin-top: 0.5rem; }
 
     .btn-read-aloud {
       background: transparent; border: 1px solid var(--teal); color: var(--teal);
-      font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; font-weight: 600;
-      padding: 6px 14px; border-radius: 20px; cursor: pointer; transition: all 0.15s;
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 600;
+      padding: 6px 12px; border-radius: 20px; cursor: pointer; transition: all 0.15s; min-height: 32px;
     }
     .btn-read-aloud:hover { background: var(--teal); color: #000; }
     .btn-read-aloud.speaking { background: var(--red-tint); border-color: var(--red-flag); color: var(--red-flag); animation: pulseRead 1.2s infinite; }
     @keyframes pulseRead { 0% { box-shadow: 0 0 0 0 rgba(244,63,94,0.4); } 70% { box-shadow: 0 0 0 8px rgba(244,63,94,0); } 100% { box-shadow: 0 0 0 0 rgba(244,63,94,0); } }
 
     /* SUGGESTED FOLLOW-UP CHIPS */
-    .suggested-wrap { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .suggested-wrap { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
     .suggested-chip {
       background: var(--indigo-tint); border: 1px solid var(--indigo); color: var(--indigo);
-      font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; font-weight: 600;
-      padding: 7px 14px; border-radius: 20px; cursor: pointer; transition: all 0.2s;
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.76rem; font-weight: 600;
+      padding: 6px 12px; border-radius: 20px; cursor: pointer; transition: all 0.15s; min-height: 32px;
+      display: inline-flex; align-items: center;
     }
     .suggested-chip:hover { background: var(--indigo); color: #fff; box-shadow: 0 4px 12px rgba(129, 140, 248, 0.4); }
 
-    /* FIXED FOOTER INTAKE BAR */
+    /* FIXED FOOTER INTAKE BAR (MOBILE OPTIMIZED) */
     .chat-footer-bar {
       position: fixed; bottom: 0; left: 0; width: 100%;
       background: var(--paper-card); border-top: 1px solid var(--line-strong);
-      padding: 0.9rem 1.5rem; display: flex; justify-content: center; z-index: 100;
+      padding: 0.75rem 1rem env(safe-area-inset-bottom, 0.75rem); display: flex; justify-content: center; z-index: 100;
       box-shadow: 0 -10px 30px rgba(0,0,0,0.4);
     }
     .chat-footer-inner { width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 8px; }
-    .input-box-wrapper { display: flex; gap: 10px; width: 100%; align-items: center; }
+
+    .prompts-scroll-wrap {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+      -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    }
+    .prompts-scroll-wrap::-webkit-scrollbar { display: none; }
+
+    .input-box-wrapper { display: flex; gap: 8px; width: 100%; align-items: center; }
     .query-input {
       flex: 1; background: var(--paper); border: 1px solid var(--line-strong); border-radius: var(--radius-md);
-      padding: 13px 18px; color: var(--ink); font-family: 'IBM Plex Sans', sans-serif; font-size: 0.98rem; outline: none;
-      transition: all 0.15s;
+      padding: 12px 14px; color: var(--ink); font-family: 'IBM Plex Sans', sans-serif; font-size: 0.95rem; outline: none;
+      transition: all 0.15s; min-height: 44px;
     }
     .query-input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-tint); }
 
-    .action-buttons-row { display: flex; gap: 8px; }
+    .action-buttons-row { display: flex; gap: 6px; }
     .btn-mode-voice {
       background: var(--paper); border: 1px solid var(--line-strong); color: var(--ink-muted);
-      font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; font-weight: 600;
-      padding: 11px 16px; border-radius: var(--radius-md); cursor: pointer; transition: all 0.15s;
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.76rem; font-weight: 600;
+      padding: 10px 14px; border-radius: var(--radius-md); cursor: pointer; transition: all 0.15s; min-height: 44px;
+      display: flex; align-items: center; justify-content: center;
     }
     .btn-mode-voice:hover { border-color: var(--teal); color: var(--teal); }
 
     .btn-mode-text {
       background: linear-gradient(135deg, var(--teal-deep), var(--teal)); color: #fff;
       font-family: 'IBM Plex Mono', monospace; font-weight: 700; border: none;
-      padding: 11px 22px; border-radius: var(--radius-md); cursor: pointer;
-      display: flex; align-items: center; gap: 8px; font-size: 0.86rem; transition: all 0.15s;
-      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.3);
+      padding: 10px 18px; border-radius: var(--radius-md); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.84rem; transition: all 0.15s;
+      min-height: 44px; box-shadow: 0 4px 14px rgba(6, 182, 212, 0.3);
     }
-    .btn-mode-text:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(6, 182, 212, 0.5); }
+    .btn-mode-text:hover { transform: translateY(-1px); }
 
     .prompt-chip {
       background: var(--paper); border: 1px solid var(--line-strong); color: var(--ink-muted);
-      font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem; padding: 5px 11px; border-radius: 20px;
-      cursor: pointer; transition: all 0.15s;
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; padding: 5px 10px; border-radius: 20px;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap; flex-shrink: 0; min-height: 30px;
+      display: inline-flex; align-items: center;
     }
     .prompt-chip:hover { border-color: var(--teal); color: var(--teal); background: var(--teal-tint); }
 
@@ -279,16 +288,32 @@
       width: 100%;
       background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(8, 14, 28, 0.98));
       border: 1px solid rgba(45, 212, 191, 0.35); border-radius: var(--radius-lg);
-      padding: 1rem 1.4rem; display: flex; align-items: center; gap: 14px;
+      padding: 0.9rem 1.2rem; display: flex; align-items: center; gap: 12px;
       box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); backdrop-filter: blur(12px);
     }
     .important-note-icon-wrap {
-      width: 38px; height: 38px; background: rgba(45, 212, 191, 0.12);
+      width: 36px; height: 36px; background: rgba(45, 212, 191, 0.12);
       border: 1px solid rgba(45, 212, 191, 0.4); border-radius: 10px;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #2dd4bf;
     }
-    .important-note-title { color: #2dd4bf; font-family: 'IBM Plex Mono', monospace; font-size: 0.82rem; font-weight: 700; text-transform: uppercase; }
-    .important-note-body { color: #e2e8f0; font-size: 0.88rem; line-height: 1.4; }
+    .important-note-title { color: #2dd4bf; font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; }
+    .important-note-body { color: #e2e8f0; font-size: 0.85rem; line-height: 1.4; }
+
+    /* RESPONSIVE MOBILE BREAKPOINTS */
+    @media (max-width: 640px) {
+      header { padding: 0.75rem 1rem 0; }
+      .header-row { gap: 8px; }
+      .brand-title { font-size: 1.25rem; }
+      .brand-subtitle { font-size: 0.62rem; }
+      .brand-icon { width: 34px; height: 34px; }
+      main { padding: 1.25rem 0.85rem 10rem; }
+      .user-msg-card { max-width: 92%; font-size: 0.9rem; padding: 0.75rem 1rem; }
+      .ai-msg-card { padding: 1rem 1.1rem; }
+      .chat-footer-bar { padding: 0.6rem 0.75rem env(safe-area-inset-bottom, 0.6rem); }
+      .query-input { font-size: 0.9rem; padding: 10px 12px; }
+      .btn-mode-text { padding: 10px 14px; font-size: 0.8rem; }
+      .btn-mode-voice { padding: 10px 10px; font-size: 0.75rem; }
+    }
   </style>
 </head>
 <body>
@@ -298,7 +323,7 @@
     <div class="header-row">
       <div class="brand-container">
         <div class="brand-icon" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
             <circle cx="9" cy="10" r="3" stroke="#ffffff" stroke-width="1.6"/>
             <circle cx="15" cy="10" r="3" stroke="#ffffff" stroke-width="1.6"/>
             <circle cx="9" cy="10" r="1" fill="#ffffff"/>
@@ -314,12 +339,11 @@
       </div>
 
       <div class="header-actions">
-        <div id="mode-badge" class="mode-badge mode-general">🟢 Mode 1 — General Chat</div>
-        <button id="theme-btn" class="btn-theme-toggle" onclick="toggleTheme()">☀️ LIGHT MODE</button>
+        <div id="mode-badge" class="mode-badge mode-general" onclick="switchModeGeneral()" title="Click to switch mode">🟢 Mode 1 — General Chat</div>
+        <button class="btn-header-action" onclick="resetNewChat()" title="Start New Chat Session">🗑️ New Chat</button>
+        <button id="theme-btn" class="btn-header-action" onclick="toggleTheme()">☀️ LIGHT</button>
         <input type="file" id="report-file-input" style="display: none;" onchange="handleFileUpload(event)">
-        <button class="btn-upload-report" onclick="document.getElementById('report-file-input').click()">
-          📄 UPLOAD REPORT
-        </button>
+        <button class="btn-upload-report" onclick="document.getElementById('report-file-input').click()">📄 UPLOAD REPORT</button>
       </div>
     </div>
 
@@ -335,7 +359,7 @@
     <div id="report-banner" class="active-report-banner" style="display: none;">
       <div class="report-banner-info">
         <div class="report-banner-icon">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
         </div>
         <div>
           <div class="report-banner-title" id="banner-filename">📄 Active Report</div>
@@ -344,7 +368,7 @@
       </div>
       <div class="report-banner-actions">
         <button class="btn-banner-action" onclick="document.getElementById('report-file-input').click()">📎 Replace Report</button>
-        <button class="btn-banner-action danger" onclick="clearActiveReport()">❌ Clear Report</button>
+        <button class="btn-banner-action danger" onclick="switchModeGeneral()">🟢 Return to Mode 1</button>
       </div>
     </div>
 
@@ -367,7 +391,7 @@
   <!-- FIXED FOOTER INTAKE BAR -->
   <div class="chat-footer-bar">
     <div class="chat-footer-inner">
-      <div id="mode-prompts" style="display: flex; gap: 6px; flex-wrap: wrap;">
+      <div id="mode-prompts" class="prompts-scroll-wrap">
         <span class="prompt-chip" onclick="sendChatQuery('Explain CKD guidelines')">🩸 Explain CKD</span>
         <span class="prompt-chip" onclick="sendChatQuery('What is thrombocytopenia?')">🩸 Thrombocytopenia</span>
         <span class="prompt-chip" onclick="sendChatQuery('Pulmonary embolism management')">🫁 Pulmonary embolism</span>
@@ -386,13 +410,82 @@
 
   <script>
     const API_BASE = (window.location.hostname && window.location.hostname !== "") ? `http://${window.location.hostname}:8000` : "http://localhost:8000";
-    const SESSION_ID = "session_" + Math.random().toString(36).substring(2, 9);
+    
+    // PERSIST SESSION ID AND CHAT HISTORY IN LOCALSTORAGE
+    let SESSION_ID = localStorage.getItem('owlix_session_id');
+    if (!SESSION_ID) {
+      SESSION_ID = "session_" + Math.random().toString(36).substring(2, 9);
+      localStorage.setItem('owlix_session_id', SESSION_ID);
+    }
+
     let currentMode = "general";
     let isSpeaking = false;
+    let isListening = false;
+    let recognition = null;
+    let chatHistoryData = [];
+
+    // ON PAGE LOAD: RESTORE STATE FROM LOCALSTORAGE
+    window.addEventListener('DOMContentLoaded', () => {
+      // 1. Restore Theme
+      if (localStorage.getItem('owlix_theme') === 'light') {
+        document.body.classList.add('light-mode');
+        document.getElementById('theme-btn').innerText = "🌙 DARK";
+      }
+
+      // 2. Restore Saved Chat Messages
+      const savedChat = localStorage.getItem('owlix_chat_messages');
+      if (savedChat) {
+        try {
+          chatHistoryData = JSON.parse(savedChat);
+          renderChatHistory();
+        } catch (e) { console.error("Error restoring chat:", e); }
+      }
+
+      // 3. Restore Mode and Active Report Banner
+      const savedMode = localStorage.getItem('owlix_current_mode');
+      const savedDocName = localStorage.getItem('owlix_active_doc');
+      const savedDocType = localStorage.getItem('owlix_active_doc_type');
+      const savedParamCount = localStorage.getItem('owlix_active_param_count');
+
+      if (savedMode === 'report' && savedDocName) {
+        setModeReportUI(savedDocName, savedDocType || 'Clinical Report', savedParamCount || 13);
+      } else {
+        setModeGeneralUI();
+      }
+    });
 
     function toggleTheme() {
       document.body.classList.toggle('light-mode');
-      document.getElementById('theme-btn').innerText = document.body.classList.contains('light-mode') ? "🌙 DARK MODE" : "☀️ LIGHT MODE";
+      const isLight = document.body.classList.contains('light-mode');
+      localStorage.setItem('owlix_theme', isLight ? 'light' : 'dark');
+      document.getElementById('theme-btn').innerText = isLight ? "🌙 DARK" : "☀️ LIGHT";
+    }
+
+    function resetNewChat() {
+      if (confirm("Start a new clinical chat session? Current chat history will be cleared.")) {
+        SESSION_ID = "session_" + Math.random().toString(36).substring(2, 9);
+        localStorage.setItem('owlix_session_id', SESSION_ID);
+        localStorage.removeItem('owlix_chat_messages');
+        chatHistoryData = [];
+
+        // Clear chat stream container except welcome card
+        const stream = document.getElementById('chat-stream');
+        stream.innerHTML = `
+          <div class="important-note-card">
+            <div class="important-note-icon-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/>
+              </svg>
+            </div>
+            <div class="important-note-content">
+              <div class="important-note-title">Advisory</div>
+              <div class="important-note-body">Clinical decision support only. Verify against primary sources before acting.</div>
+            </div>
+          </div>
+        `;
+
+        switchModeGeneral();
+      }
     }
 
     function replayVitalsTrace() {
@@ -412,23 +505,32 @@
         const res = await fetch(`${API_BASE}/upload-doc`, { method: 'POST', body: formData });
         const data = await res.json();
         
-        // Switch UI to Mode 2 — Report Analysis Chat
+        // Save Active Report in localStorage
+        localStorage.setItem('owlix_current_mode', 'report');
+        localStorage.setItem('owlix_active_doc', data.filename);
+        localStorage.setItem('owlix_active_doc_type', data.doc_type || 'Clinical Report');
+        localStorage.setItem('owlix_active_param_count', data.parameters_count || 13);
+
         setModeReportUI(data.filename, data.doc_type, data.parameters_count || 13);
-        
-        // System announcement card in chat stream
         appendSystemAnnouncement(data.filename, data.doc_type, data.parameters_count || 13);
       } catch (e) { alert("Upload failed."); }
     }
 
-    async function clearActiveReport() {
+    async function switchModeGeneral() {
       try {
         await fetch(`${API_BASE}/clear-doc`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ session_id: SESSION_ID })
         });
-        setModeGeneralUI();
       } catch (e) { console.error("Error clearing report:", e); }
+
+      localStorage.setItem('owlix_current_mode', 'general');
+      localStorage.removeItem('owlix_active_doc');
+      localStorage.removeItem('owlix_active_doc_type');
+      localStorage.removeItem('owlix_active_param_count');
+
+      setModeGeneralUI();
     }
 
     function setModeReportUI(filename, docType, paramCount) {
@@ -470,31 +572,35 @@
     }
 
     function appendSystemAnnouncement(filename, docType, paramCount) {
-      const stream = document.getElementById('chat-stream');
-      const card = document.createElement('div');
-      card.className = 'ai-msg-card';
-      card.style.borderColor = 'var(--teal)';
-      card.innerHTML = `
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(6, 182, 212, 0.2); display: flex; align-items: center; justify-content: center; color: var(--teal);">
-            📄
-          </div>
-          <div>
-            <div style="font-family: 'IBM Plex Mono', monospace; font-weight: 700; font-size: 1rem; color: var(--ink);">${filename}</div>
-            <div style="font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; color: var(--sage);">Processed Successfully • ${docType} (${paramCount} parameters detected)</div>
-          </div>
-        </div>
-        <div style="font-size: 0.95rem; color: var(--ink-muted); line-height: 1.5;">
-          You can now ask unlimited questions about this report. Owlix AI will answer strictly using the report data, conversation history, and clinical guidelines.
-        </div>
-        <div class="suggested-wrap">
-          <span class="suggested-chip" onclick="sendChatQuery('What abnormalities are present in this report?')">What abnormalities are present?</span>
-          <span class="suggested-chip" onclick="sendChatQuery('Summarize this report in one paragraph')">Summarize report</span>
-          <span class="suggested-chip" onclick="sendChatQuery('Is this dangerous?')">Is this dangerous?</span>
-        </div>
-      `;
-      stream.appendChild(card);
-      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+      const annObj = {
+        type: 'announcement',
+        filename: filename,
+        docType: docType,
+        paramCount: paramCount,
+        timestamp: new Date().toISOString()
+      };
+
+      chatHistoryData.push(annObj);
+      saveChatHistory();
+
+      renderChatHistory();
+    }
+
+    function toggleVoiceInput(inputId, btnId) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return alert("Browser Speech Recognition not supported in this browser.");
+
+      const btn = document.getElementById(btnId);
+      if (isListening) {
+        recognition.stop(); isListening = false; btn.classList.remove('listening'); return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.onstart = () => { isListening = true; btn.classList.add('listening'); };
+      recognition.onresult = (e) => { document.getElementById(inputId).value = e.results[0][0].transcript; };
+      recognition.onend = () => { isListening = false; btn.classList.remove('listening'); };
+      recognition.start();
     }
 
     function toggleSpeech(btnId, text) {
@@ -519,6 +625,113 @@
       window.speechSynthesis.speak(utterance);
     }
 
+    function saveChatHistory() {
+      localStorage.setItem('owlix_chat_messages', JSON.stringify(chatHistoryData));
+    }
+
+    function renderChatHistory() {
+      const stream = document.getElementById('chat-stream');
+      stream.innerHTML = `
+        <div class="important-note-card">
+          <div class="important-note-icon-wrap">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/>
+            </svg>
+          </div>
+          <div class="important-note-content">
+            <div class="important-note-title">Advisory</div>
+            <div class="important-note-body">Clinical decision support only. Verify against primary sources before acting.</div>
+          </div>
+        </div>
+      `;
+
+      chatHistoryData.forEach(item => {
+        if (item.type === 'user') {
+          const userBubble = document.createElement('div');
+          userBubble.className = 'user-msg-card';
+          userBubble.innerText = item.text;
+          stream.appendChild(userBubble);
+        } else if (item.type === 'announcement') {
+          const card = document.createElement('div');
+          card.className = 'ai-msg-card';
+          card.style.borderColor = 'var(--teal)';
+          card.innerHTML = `
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(6, 182, 212, 0.2); display: flex; align-items: center; justify-content: center; color: var(--teal);">📄</div>
+              <div>
+                <div style="font-family: 'IBM Plex Mono', monospace; font-weight: 700; font-size: 0.95rem; color: var(--ink);">${item.filename}</div>
+                <div style="font-family: 'IBM Plex Mono', monospace; font-size: 0.76rem; color: var(--sage);">Processed Successfully • ${item.docType} (${item.paramCount} parameters)</div>
+              </div>
+            </div>
+            <div style="font-size: 0.92rem; color: var(--ink-muted); line-height: 1.5;">
+              You can now ask unlimited questions about this report. Owlix AI will answer strictly using the report data and clinical guidelines.
+            </div>
+            <div class="suggested-wrap">
+              <span class="suggested-chip" onclick="sendChatQuery('What abnormalities are present in this report?')">What abnormalities are present?</span>
+              <span class="suggested-chip" onclick="sendChatQuery('Summarize this report in one paragraph')">Summarize report</span>
+              <span class="suggested-chip" onclick="sendChatQuery('Is this dangerous?')">Is this dangerous?</span>
+            </div>
+          `;
+          stream.appendChild(card);
+        } else if (item.type === 'ai') {
+          const msgId = "hist_" + Math.random().toString(36).substring(2, 7);
+          const aiCard = document.createElement('div');
+          aiCard.className = 'ai-msg-card';
+          aiCard.id = msgId;
+
+          const confScore = item.confidence_score || (item.mode === "report" ? 98 : 78);
+          const confText = item.confidence || `${confScore}% Confidence`;
+          const confColor = confScore >= 90 ? 'var(--sage)' : confScore >= 70 ? 'var(--amber)' : 'var(--red-flag)';
+          const modeLabel = item.mode === "report" ? `Report Chat (${item.doc_name || 'Active File'})` : "Clinical Knowledge";
+
+          aiCard.innerHTML = `
+            <div class="ai-msg-header">
+              <div>
+                <div class="ai-msg-title">Owlix AI</div>
+                <div style="font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; color: var(--ink-dim); margin-top: 2px;">
+                  ${modeLabel}
+                </div>
+              </div>
+              <button id="read_btn_${msgId}" class="btn-read-aloud" onclick="toggleSpeech('read_btn_${msgId}', '${item.answer.replace(/'/g, "\\'").replace(/\n/g, " ")}')">🔊 READ ALOUD</button>
+            </div>
+
+            <div class="ai-msg-body">${formatMarkdown(item.answer)}</div>
+
+            <div style="display: flex; align-items: center; gap: 12px; margin-top: 4px; padding: 7px 12px; background: var(--paper-inset); border-radius: var(--radius-sm); border: 1px solid var(--line);">
+              <div style="font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem; font-weight: 700; color: ${confColor}; white-space: nowrap;">
+                CONFIDENCE SCORE: ${confText}
+              </div>
+              <div style="flex: 1; height: 6px; background: var(--paper); border-radius: 4px; overflow: hidden;">
+                <div style="width: ${confScore}%; height: 100%; background: ${confColor}; border-radius: 4px;"></div>
+              </div>
+            </div>
+
+            <div id="sug_${msgId}" class="suggested-wrap"></div>
+          `;
+          stream.appendChild(aiCard);
+
+          // Populate chips
+          const sugBox = document.getElementById(`sug_${msgId}`);
+          let questions = item.suggested_questions;
+          if (!questions || !Array.isArray(questions) || questions.length === 0) {
+            questions = item.mode === "report" 
+              ? ["Explain this finding in detail", "Show normal range for these parameters", "Which follow-up test should be done next?"]
+              : ["Step-wise management guidelines", "Diagnostic criteria and lab markers", "Guideline comparison"];
+          }
+          questions.forEach(sq => {
+            const qText = (typeof sq === 'string') ? sq : (sq.question || sq.text || String(sq));
+            const chip = document.createElement('span');
+            chip.className = 'suggested-chip';
+            chip.innerText = qText;
+            chip.onclick = () => sendChatQuery(qText);
+            sugBox.appendChild(chip);
+          });
+        }
+      });
+
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
+    }
+
     async function sendChatQuery(overrideText = null) {
       const inputEl = document.getElementById('user-query');
       const q = (overrideText || inputEl.value).trim();
@@ -527,14 +740,18 @@
       inputEl.value = "";
       const stream = document.getElementById('chat-stream');
 
-      // 1. Append User Message Bubble
+      // 1. Save User Msg
+      chatHistoryData.push({ type: 'user', text: q, timestamp: new Date().toISOString() });
+      saveChatHistory();
+
+      // 2. Append User Bubble
       const userBubble = document.createElement('div');
       userBubble.className = 'user-msg-card';
       userBubble.innerText = q;
       stream.appendChild(userBubble);
       window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
 
-      // 2. Append AI Response Placeholder Card
+      // 3. Append Placeholder
       const msgId = "resp_" + Date.now();
       const aiCard = document.createElement('div');
       aiCard.className = 'ai-msg-card';
@@ -544,7 +761,7 @@
           <div class="ai-msg-title">Owlix AI</div>
           <button id="read_btn_${msgId}" class="btn-read-aloud">ANALYZING...</button>
         </div>
-        <div style="color: var(--ink-muted); font-family: 'IBM Plex Mono', monospace; font-size: 0.9rem;">
+        <div style="color: var(--ink-muted); font-family: 'IBM Plex Mono', monospace; font-size: 0.88rem;">
           Analyzing ${currentMode === 'report' ? 'uploaded report data...' : 'medical knowledge base...'}
         </div>
       `;
@@ -562,11 +779,25 @@
 
         const answerText = data.answer || data.definition || data.management || data.summary || "Clinical evidence analysis completed.";
         const modeLabel = data.mode === "report" ? `Report Chat (${data.doc_name || 'Active File'})` : "Clinical Knowledge";
-        
         const confScore = data.confidence_score || (data.mode === "report" ? 98 : 78);
         const confText = data.confidence || `${confScore}% Confidence`;
         const confColor = confScore >= 90 ? 'var(--sage)' : confScore >= 70 ? 'var(--amber)' : 'var(--red-flag)';
 
+        // 4. Save AI Response
+        const aiMsgObj = {
+          type: 'ai',
+          answer: answerText,
+          mode: data.mode || currentMode,
+          doc_name: data.doc_name || localStorage.getItem('owlix_active_doc'),
+          confidence_score: confScore,
+          confidence: confText,
+          suggested_questions: data.suggested_questions,
+          timestamp: new Date().toISOString()
+        };
+        chatHistoryData.push(aiMsgObj);
+        saveChatHistory();
+
+        // 5. Render Final AI Card
         aiCard.innerHTML = `
           <div class="ai-msg-header">
             <div>
@@ -580,11 +811,11 @@
 
           <div class="ai-msg-body">${formatMarkdown(answerText)}</div>
 
-          <div style="display: flex; align-items: center; gap: 12px; margin-top: 4px; padding: 8px 14px; background: var(--paper-inset); border-radius: var(--radius-sm); border: 1px solid var(--line);">
-            <div style="font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; font-weight: 700; color: ${confColor}; white-space: nowrap;">
+          <div style="display: flex; align-items: center; gap: 12px; margin-top: 4px; padding: 7px 12px; background: var(--paper-inset); border-radius: var(--radius-sm); border: 1px solid var(--line);">
+            <div style="font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem; font-weight: 700; color: ${confColor}; white-space: nowrap;">
               CONFIDENCE SCORE: ${confText}
             </div>
-            <div style="flex: 1; height: 7px; background: var(--paper); border-radius: 4px; overflow: hidden;">
+            <div style="flex: 1; height: 6px; background: var(--paper); border-radius: 4px; overflow: hidden;">
               <div style="width: ${confScore}%; height: 100%; background: ${confColor}; border-radius: 4px; transition: width 0.6s ease;"></div>
             </div>
           </div>
@@ -592,7 +823,6 @@
           <div id="sug_${msgId}" class="suggested-wrap"></div>
         `;
 
-        // Render Suggested Questions
         const sugBox = document.getElementById(`sug_${msgId}`);
         let questions = data.suggested_questions;
         if (!questions || !Array.isArray(questions) || questions.length === 0) {

@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+pydantic
+python-dotenv
+langchain
+langchain-google-genai
+langchain-chroma
+langchain-community
+google-generativeai
+chromadb
+google-search-results
+rank-bm25
+pypdf
+python-docx
+rapidfuzz

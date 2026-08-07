@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Owlix Health AI — Evidence-Based Clinical Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --bg-card: #111827;
+      --bg-card-hover: #1f293d;
+      --border-color: #1e293b;
+      --border-highlight: #334155;
+      
+      --accent-cyan: #06b6d4;
+      --accent-emerald: #10b981;
+      --accent-indigo: #6366f1;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-teal: #2dd4bf;
+      
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      
+      --glass-bg: rgba(17, 24, 39, 0.75);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* ── Header / Navbar ── */
+    header {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.85rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+
+    .brand-icon {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-emerald));
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; font-weight: 800; color: #000;
+      box-shadow: 0 0 16px rgba(6, 182, 212, 0.4);
+    }
+
+    .brand-text h1 {
+      font-family: 'Outfit', sans-serif; font-size: 1.3rem; font-weight: 700;
+      background: linear-gradient(90deg, #fff, #94a3b8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+
+    .nav-tabs {
+      display: flex; gap: 4px; background: var(--bg-card);
+      padding: 4px; border-radius: var(--radius-md); border: 1px solid var(--border-color);
+      overflow-x: auto;
+    }
+
+    .nav-tab {
+      padding: 6px 12px; border-radius: var(--radius-sm); border: none;
+      background: transparent; color: var(--text-muted); font-size: 0.78rem; font-weight: 600;
+      cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; gap: 4px; white-space: nowrap;
+    }
+
+    .nav-tab.active { background: var(--accent-indigo); color: #fff; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3); }
+    .nav-tab:hover:not(.active) { color: var(--text-main); background: rgba(255, 255, 255, 0.05); }
+
+    .auth-btn-header {
+      background: rgba(99, 102, 241, 0.15);
+      border: 1px solid var(--accent-indigo);
+      color: var(--text-main);
+      padding: 6px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .auth-btn-header:hover {
+      background: var(--accent-indigo);
+      color: #fff;
+    }
+
+    main { flex: 1; padding: 1.5rem; max-width: 1440px; width: 100%; margin: 0 auto; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .query-card {
+      background: var(--glass-bg); border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      display: flex; flex-direction: column; gap: 1rem;
+    }
+
+    .query-input-wrapper { display: flex; gap: 8px; position: relative; }
+    .query-input {
+      width: 100%; background: var(--bg-card); border: 1px solid var(--border-highlight);
+      border-radius: var(--radius-md); padding: 12px 14px; color: var(--text-main); font-size: 0.9rem; outline: none;
+    }
+
+    /* Voice Input Microphone Button */
+    .btn-mic {
+      background: var(--bg-card);
+      border: 1px solid var(--border-highlight);
+      color: var(--accent-cyan);
+      font-size: 1.1rem;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-mic.listening {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: var(--accent-rose);
+      color: var(--accent-rose);
+      animation: pulseMic 1.2s infinite;
+    }
+
+    @keyframes pulseMic {
+      0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.4); }
+      70% { box-shadow: 0 0 0 10px rgba(244, 63, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+    }
+
+    .btn-submit {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-emerald));
+      color: #000; font-weight: 700; border: none; padding: 0 20px; border-radius: var(--radius-md);
+      cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+
+    .btn-voice-read {
+      background: rgba(6, 182, 212, 0.15);
+      border: 1px solid var(--accent-cyan);
+      color: var(--accent-cyan);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s;
+    }
+
+    .btn-voice-read:hover {
+      background: var(--accent-cyan);
+      color: #000;
+    }
+
+    .prompt-chip {
+      background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-muted);
+      font-size: 0.75rem; padding: 5px 10px; border-radius: 20px; cursor: pointer; transition: all 0.2s;
+    }
+    .prompt-chip:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+
+    .answer-box {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: var(--radius-md); padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem;
+    }
+
+    .clinical-table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.82rem; }
+    .clinical-table th, .clinical-table td { border: 1px solid var(--border-color); padding: 8px 12px; text-align: left; }
+    .clinical-table th { background: var(--bg-card-hover); color: var(--accent-cyan); font-weight: 600; }
+
+    /* ── EXACT NOTE CARD STYLING (FROM USER SCREENSHOT) ── */
+    .important-note-card {
+      background-color: #0f282a;
+      border: 1px solid #1a4d4f;
+      border-radius: 16px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 1rem;
+      box-shadow: 0 4px 20px rgba(15, 40, 42, 0.4);
+    }
+
+    .important-note-title {
+      color: var(--accent-teal);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .important-note-body {
+      color: #5eead4;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      font-weight: 400;
+    }
+
+    /* Auth Modal Styling */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-highlight);
+      border-radius: var(--radius-lg);
+      width: 400px;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .hover-term { color: var(--accent-cyan); text-decoration: underline dotted; cursor: pointer; position: relative; font-weight: 600; }
+    .hover-term:hover::after {
+      content: attr(data-tooltip); position: absolute; bottom: 125%; left: 50%; transform: translateX(-50%);
+      background: #0f172a; border: 1px solid var(--accent-cyan); color: #f8fafc; padding: 8px 12px;
+      border-radius: 8px; font-size: 0.75rem; width: 260px; white-space: normal; z-index: 1000; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🦉</div>
+      <div class="brand-text">
+        <h1>Owlix Health AI</h1>
+      </div>
+    </div>
+
+    <nav class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('search')">🔍 Perplexity Search</button>
+      <button class="nav-tab" onclick="switchTab('assistant')">🔬 Clinical Assistant</button>
+      <button class="nav-tab" onclick="switchTab('report')">📝 Report Generator</button>
+      <button class="nav-tab" onclick="switchTab('lab')">🧪 Lab Intelligence</button>
+      <button class="nav-tab" onclick="switchTab('drug')">💊 Drug Intelligence</button>
+      <button class="nav-tab" onclick="switchTab('research')">📚 PubMed Research</button>
+      <button class="nav-tab" onclick="switchTab('compare')">⚖️ Guideline Compare</button>
+      <button class="nav-tab" onclick="switchTab('glossary')">💡 Hover Glossary</button>
+    </nav>
+
+    <div id="auth-header-container">
+      <button class="auth-btn-header" onclick="openAuthModal()">👤 Login / Register</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- TAB 1: Module 14 Perplexity Medical Search -->
+    <div id="tab-search" class="tab-content active">
+      <div class="query-card">
+        <div class="panel-title" style="font-family: 'Outfit'; font-size: 1.2rem;">🔍 Module 14: Perplexity-Style Medical Search Engine</div>
+        <p style="font-size: 0.85rem; color: var(--text-muted);">
+          Multi-source fan-out query routing (Knowledge Hub + Drug Store + PubMed) with unified candidate reranking and conversational context.
+        </p>
+
+        <div class="query-input-wrapper">
+          <input type="text" id="perplexity-query" class="query-input" placeholder="Search clinical questions (e.g. SGLT2 inhibitors mortality in CKD, GOLD 2024 COPD therapy)...">
+          <button id="perplexity-mic-btn" class="btn-mic" onclick="toggleVoiceInput('perplexity-query', 'perplexity-mic-btn')" title="Voice Input (STT)">🎙️</button>
+          <button class="btn-submit" onclick="submitPerplexitySearch()">Search Multi-Source</button>
+        </div>
+
+        <div class="sample-prompts">
+          <span class="prompt-chip" onclick="setPerplexityQuery('Metformin dosing and eGFR renal adjustments in CKD')">💊 Metformin Dosing & CKD</span>
+          <span class="prompt-chip" onclick="setPerplexityQuery('GOLD 2024 COPD exacerbation management guidelines')">🫁 GOLD COPD 2024</span>
+          <span class="prompt-chip" onclick="setPerplexityQuery('SGLT2 inhibitors cardiovascular mortality clinical trials')">📚 SGLT2i PubMed Research</span>
+        </div>
+
+        <div id="perplexity-result-box" class="answer-box" style="display: none;">
+          <!-- Loaded dynamically -->
+        </div>
+
+        <!-- EXACT NOTE CARD FROM USER ATTACHED SCREENSHOT -->
+        <div class="important-note-card">
+          <div class="important-note-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            Important note
+          </div>
+          <div class="important-note-body">
+            Clinical decision support only. Verify against primary sources before acting.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: Clinical Assistant (Modules 1-8 + 18 Audience Adaptation) -->
+    <div id="tab-assistant" class="tab-content">
+      <div class="query-card">
+        <div class="persona-toggle-bar" style="display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
+          <span style="font-size: 0.75rem; color: var(--text-muted); align-self: center; margin-right: 4px;">Persona:</span>
+          <button class="persona-btn active" onclick="setPersona('consultant')">👨‍⚕️ Consultant</button>
+          <button class="persona-btn" onclick="setPersona('resident')">🩺 Resident</button>
+          <button class="persona-btn" onclick="setPersona('mbbs_student')">🎓 MBBS Student</button>
+          <button class="persona-btn" onclick="setPersona('nurse')">👩‍⚕️ Nurse</button>
+          <button class="persona-btn" onclick="setPersona('patient')">👤 Patient (Plain Lang)</button>
+        </div>
+
+        <div class="query-input-wrapper">
+          <input type="text" id="user-query" class="query-input" placeholder="Ask a clinical question...">
+          <button id="assistant-mic-btn" class="btn-mic" onclick="toggleVoiceInput('user-query', 'assistant-mic-btn')" title="Voice Input (STT)">🎙️</button>
+          <button class="btn-submit" onclick="submitQuery()">Analyze</button>
+        </div>
+
+        <div id="answer-container" class="answer-box" style="display: none;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-weight: 700; color: var(--accent-cyan);" id="persona-label">Attending Consultant View</span>
+            <button class="btn-voice-read" onclick="speakText(document.getElementById('summary-text').innerText)">🔊 Read Aloud (TTS)</button>
+          </div>
+          <div id="summary-text" style="font-size: 0.95rem; line-height: 1.6;"></div>
+        </div>
+
+        <!-- EXACT NOTE CARD FROM USER ATTACHED SCREENSHOT -->
+        <div class="important-note-card">
+          <div class="important-note-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            Important note
+          </div>
+          <div class="important-note-body">
+            Clinical decision support only. Verify against primary sources before acting.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: Module 15 Medical Report Generator -->
+    <div id="tab-report" class="tab-content">
+      <div class="query-card">
+        <div class="panel-title" style="font-size: 1.2rem;">📝 Module 15: Medical Report Generator Studio</div>
+        <p style="font-size: 0.85rem; color: var(--text-muted);">
+          Generates structured clinical reports (Discharge Summary, Referral Letter, Case Summary) with strict non-hallucination verification and mandatory sign-off badge.
+        </p>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <select id="report-type-select" class="query-input">
+            <option value="discharge_summary">Discharge Summary</option>
+            <option value="referral_letter">Referral Letter</option>
+            <option value="case_summary">Clinical Case Summary</option>
+          </select>
+          <input type="text" id="rep-demographics" class="query-input" placeholder="Patient Demographics (e.g. Age 58, Male)">
+        </div>
+
+        <input type="text" id="rep-complaint" class="query-input" placeholder="Presenting Complaint (e.g. Dyspnea, productive cough)">
+        <input type="text" id="rep-history" class="query-input" placeholder="Past Medical History (e.g. COPD Group B, Hypertension)">
+        <input type="text" id="rep-investigations" class="query-input" placeholder="Investigations / Labs (e.g. eGFR 28, Hb 10.5, WBC 11.5)">
+        <input type="text" id="rep-diagnosis" class="query-input" placeholder="Diagnosis (e.g. Acute Exacerbation of COPD, Stage 4 CKD)">
+        <input type="text" id="rep-treatment" class="query-input" placeholder="Treatment Administered (e.g. SABA/LAMA, IV Steroids)">
+        <input type="text" id="rep-followup" class="query-input" placeholder="Follow-up Plan (e.g. Pulmonology review in 7 days)">
+
+        <button class="btn-submit" onclick="generateReport()" style="align-self: flex-start;">Generate Report Draft</button>
+        <div id="report-result-box" style="margin-top: 1rem;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: Module 9 Lab Intelligence -->
+    <div id="tab-lab" class="tab-content">
+      <div class="query-card">
+        <div class="panel-title" style="font-size: 1.2rem;">🧪 Module 9: Laboratory Intelligence Studio</div>
+        <div style="display: flex; gap: 10px;">
+          <button class="prompt-chip" onclick="loadSampleLabPanel('diabetic_ckd')">📋 Diabetic CKD Panel (eGFR 28)</button>
+          <button class="prompt-chip" onclick="loadSampleLabPanel('anemia')">🩸 Anemia Panel (Hb 6.8 g/dL)</button>
+        </div>
+        <div id="lab-result-box" style="margin-top: 1rem;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 5: Module 10 Drug Intelligence -->
+    <div id="tab-drug" class="tab-content">
+      <div class="query-card">
+        <div class="panel-title" style="font-size: 1.2rem;">💊 Module 10: Drug Intelligence & DDI Checker</div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="prompt-chip" onclick="checkDDI(['metformin', 'radiocontrast'])">⚠️ DDI: Metformin + Radiocontrast</button>
+          <button class="prompt-chip" onclick="checkDDI(['apixaban', 'ketoconazole'])">⚠️ DDI: Apixaban + Ketoconazole</button>
+          <button class="prompt-chip" onclick="loadDrugMonograph('metformin')">📖 Monograph: Metformin</button>
+        </div>
+        <div id="drug-result-box" style="margin-top: 1rem;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 6: Module 11 PubMed Research -->
+    <div id="tab-research" class="tab-content">
+      <div class="query-card">
+        <div class="panel-title" style="font-size: 1.2rem;">📚 Module 11: PubMed Research Intelligence</div>
+        <div class="query-input-wrapper">
+          <input type="text" id="pubmed-query" class="query-input" placeholder="Search PubMed...">
+          <button class="btn-submit" onclick="searchPubMed()">Search PubMed</button>
+        </div>
+        <div id="pubmed-result-box" style="margin-top: 1rem;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 7: Module 12 Guideline Compare -->
+    <div id="tab-compare" class="tab-content">
+      <div class="query-card">
+        <div class="panel-title" style="font-size: 1.2rem;">⚖️ Module 12: Guideline Comparison Engine</div>
+        <button class="prompt-chip" onclick="compareGuidelines('diabetes')" style="align-self: flex-start;">🩺 Compare Diabetes: ADA vs NICE vs KDIGO</button>
+        <div id="compare-result-box" style="margin-top: 1rem;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 8: Module 19 Hover Glossary -->
+    <div id="tab-glossary" class="tab-content">
+      <div class="query-card">
+        <div class="panel-title" style="font-size: 1.2rem;">💡 Module 19: Hover Glossary Engine</div>
+        <p style="font-size: 0.85rem; color: var(--text-muted);">Pre-computed 5-field medical terminology entries with instant popovers. Try hovering below:</p>
+
+        <div style="background: var(--bg-card); padding: 1.25rem; border-radius: 8px; line-height: 1.8; font-size: 0.95rem; border: 1px solid var(--border-color);">
+          Patient presented with severe <span class="hover-term" data-tooltip="Dyspnea: Shortness of breath | Normal RR 12-20 | Causes: COPD, Heart Failure">dyspnea</span> and acute <span class="hover-term" data-tooltip="COPD: Chronic Obstructive Pulmonary Disease | Persistent airflow limitation | Gold-standard FEV1/FVC < 0.70">COPD</span> exacerbation. Initial labs revealed an <span class="hover-term" data-tooltip="eGFR: Estimated Glomerular Filtration Rate | Normal >= 90 | Critical Low < 15">eGFR</span> of 28 mL/min/1.73m² (CKD Stage 4) and an <span class="hover-term" data-tooltip="HbA1c: Glycated Hemoglobin | Normal < 5.7% | Target in T2D < 7.0%">HbA1c</span> of 8.8%. Re-evaluated renal dosing for <span class="hover-term" data-tooltip="Metformin: Biguanide Antidiabetic | Contraindicated if eGFR < 30 due to Lactic Acidosis">metformin</span> and assessed <span class="hover-term" data-tooltip="Anemia: Hemoglobin < 13.5 (Male) | Oxygen delivery deficit">anemia</span> parameters.
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- AUTHENTICATION MODAL -->
+  <div id="auth-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>Owlix Health AI Login</span>
+        <button onclick="closeAuthModal()" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2rem;">✕</button>
+      </div>
+
+      <div style="display: flex; gap: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+        <button id="tab-btn-login" class="persona-btn active" onclick="switchAuthTab('login')">Login</button>
+        <button id="tab-btn-register" class="persona-btn" onclick="switchAuthTab('register')">Register Account</button>
+      </div>
+
+      <div id="auth-form-login">
+        <input type="email" id="login-email" class="query-input" value="dr_smith@hospital.org" placeholder="Clinician Email" style="margin-bottom: 10px;">
+        <input type="password" id="login-password" class="query-input" value="owlix123" placeholder="Password" style="margin-bottom: 10px;">
+        <button class="btn-submit" onclick="submitLogin()" style="width: 100%; justify-content: center; padding: 10px 0;">Sign In</button>
+      </div>
+
+      <div id="auth-form-register" style="display: none;">
+        <input type="text" id="reg-name" class="query-input" placeholder="Full Name (e.g. Dr. Sarah Smith)" style="margin-bottom: 10px;">
+        <input type="email" id="reg-email" class="query-input" placeholder="Clinician Email" style="margin-bottom: 10px;">
+        <input type="password" id="reg-password" class="query-input" placeholder="Password" style="margin-bottom: 10px;">
+        <button class="btn-submit" onclick="submitRegister()" style="width: 100%; justify-content: center; padding: 10px 0;">Register & Issue Token</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = "http://localhost:8000";
+    let currentBaseAnswer = "";
+    let recognition = null;
+    let isListening = false;
+
+    // Check saved user token on load
+    window.addEventListener('DOMContentLoaded', () => {
+      checkAuthStatus();
+    });
+
+    function checkAuthStatus() {
+      const token = localStorage.getItem('owlix_access_token');
+      const container = document.getElementById('auth-header-container');
+      if (token) {
+        fetch(`${API_BASE}/auth/me`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }).then(r => r.json()).then(user => {
+          if (user.name) {
+            container.innerHTML = `
+              <div style="font-size: 0.8rem; display: flex; align-items: center; gap: 8px;">
+                <span style="color: var(--accent-emerald); font-weight: 600;">● ${user.name}</span>
+                <button class="persona-btn" onclick="logout()">Logout</button>
+              </div>
+            `;
+          }
+        }).catch(() => localStorage.removeItem('owlix_access_token'));
+      }
+    }
+
+    function openAuthModal() { document.getElementById('auth-modal').style.display = 'flex'; }
+    function closeAuthModal() { document.getElementById('auth-modal').style.display = 'none'; }
+
+    function switchAuthTab(tab) {
+      if (tab === 'login') {
+        document.getElementById('auth-form-login').style.display = 'block';
+        document.getElementById('auth-form-register').style.display = 'none';
+        document.getElementById('tab-btn-login').classList.add('active');
+        document.getElementById('tab-btn-register').classList.remove('active');
+      } else {
+        document.getElementById('auth-form-login').style.display = 'none';
+        document.getElementById('auth-form-register').style.display = 'block';
+        document.getElementById('tab-btn-login').classList.remove('active');
+        document.getElementById('tab-btn-register').classList.add('active');
+      }
+    }
+
+    async function submitLogin() {
+      const email = document.getElementById('login-email').value;
+      const password = document.getElementById('login-password').value;
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (data.access_token) {
+        localStorage.setItem('owlix_access_token', data.access_token);
+        closeAuthModal();
+        checkAuthStatus();
+        alert(`Welcome back, ${data.user.name}!`);
+      } else {
+        alert(data.detail || data.error || "Login failed.");
+      }
+    }
+
+    async function submitRegister() {
+      const name = document.getElementById('reg-name').value;
+      const email = document.getElementById('reg-email').value;
+      const password = document.getElementById('reg-password').value;
+      const res = await fetch(`${API_BASE}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password })
+      });
+      const data = await res.json();
+      if (data.access_token) {
+        localStorage.setItem('owlix_access_token', data.access_token);
+        closeAuthModal();
+        checkAuthStatus();
+        alert(`Account created successfully! Welcome, ${data.user.name}.`);
+      } else {
+        alert(data.detail || data.error || "Registration failed.");
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('owlix_access_token');
+      location.reload();
+    }
+
+    /* Voice Input (STT) Speech Recognition */
+    function toggleVoiceInput(inputId, btnId) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return alert("Browser Speech Recognition not supported in this browser. Try Google Chrome or Microsoft Edge.");
+
+      const btn = document.getElementById(btnId);
+      if (isListening) {
+        recognition.stop();
+        isListening = false;
+        btn.classList.remove('listening');
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        isListening = true;
+        btn.classList.add('listening');
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById(inputId).value = transcript;
+      };
+
+      recognition.onerror = (e) => {
+        console.error("Speech recognition error:", e);
+        isListening = false;
+        btn.classList.remove('listening');
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        btn.classList.remove('listening');
+      };
+
+      recognition.start();
+    }
+
+    /* Voice Output (TTS) Speech Synthesis */
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) return alert("Speech Synthesis not supported in your browser.");
+      window.speechSynthesis.cancel(); // Stop any active speech
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.95;
+      utterance.pitch = 1.0;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById(`tab-${tabId}`).classList.add('active');
+    }
+
+    function setPerplexityQuery(q) {
+      document.getElementById('perplexity-query').value = q;
+      submitPerplexitySearch();
+    }
+
+    async function submitPerplexitySearch() {
+      const q = document.getElementById('perplexity-query').value.trim();
+      if (!q) return;
+      const box = document.getElementById('perplexity-result-box');
+      box.style.display = 'flex';
+      box.innerHTML = '<div style="color: var(--accent-cyan);">Searching multi-source clinical repositories...</div>';
+
+      try {
+        const res = await fetch(`${API_BASE}/search/perplexity`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: q })
+        });
+        const data = await res.json();
+
+        let html = `
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 0.75rem; color: var(--accent-emerald);"><strong>Multi-Source Routes Called:</strong> ${data.routes_called.join(', ')}</span>
+            <button class="btn-voice-read" onclick="speakText(document.getElementById('perplexity-summary-text').innerText)">🔊 Read Aloud (TTS)</button>
+          </div>
+          <div id="perplexity-summary-text" style="font-size: 1rem; line-height: 1.6; margin-top: 8px;">${data.summary}</div>
+        `;
+
+        if (data.pubmed_papers && data.pubmed_papers.length > 0) {
+          html += `<div style="font-weight: 700; color: var(--accent-amber); margin-top: 12px;">📚 PubMed Research Evidence:</div>`;
+          data.pubmed_papers.forEach(p => {
+            html += `<div style="font-size: 0.8rem; margin: 4px 0;">• <strong>${p.title}</strong> (${p.journal}, ${p.publication_date})</div>`;
+          });
+        }
+        box.innerHTML = html;
+      } catch (e) {
+        box.innerHTML = `<div style="color: var(--accent-rose);">Search error: ${e}</div>`;
+      }
+    }
+
+    async function submitQuery() {
+      const q = document.getElementById('user-query').value.trim();
+      if (!q) return;
+      const res = await fetch(`${API_BASE}/query`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: q })
+      });
+      const data = await res.json();
+      currentBaseAnswer = data.summary;
+      document.getElementById('summary-text').innerText = data.summary;
+      document.getElementById('answer-container').style.display = 'flex';
+    }
+
+    async function setPersona(persona) {
+      document.querySelectorAll('.persona-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+
+      if (!currentBaseAnswer) return;
+      const res = await fetch(`${API_BASE}/audience/adapt`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ base_answer: currentBaseAnswer, persona: persona })
+      });
+      const data = await res.json();
+      document.getElementById('persona-label').innerText = data.audience_label;
+      document.getElementById('summary-text').innerText = data.adapted_text;
+    }
+
+    async function generateReport() {
+      const docType = document.getElementById('report-type-select').value;
+      const patientData = {
+        demographics: document.getElementById('rep-demographics').value || "Age 58, Male",
+        complaint: document.getElementById('rep-complaint').value || "Dyspnea, productive cough",
+        history: document.getElementById('rep-history').value || "COPD Group B, Hypertension",
+        investigations: document.getElementById('rep-investigations').value || "eGFR 28, Hb 10.5, WBC 11.5",
+        diagnosis: document.getElementById('rep-diagnosis').value || "Acute Exacerbation of COPD, Stage 4 CKD",
+        treatment: document.getElementById('rep-treatment').value || "SABA/LAMA nebulization, IV Steroids",
+        followup: document.getElementById('rep-followup').value || "Pulmonology review in 7 days"
+      };
+
+      const res = await fetch(`${API_BASE}/report/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ doc_type: docType, patient_data: patientData })
+      });
+      const data = await res.json();
+      const box = document.getElementById('report-result-box');
+      box.innerHTML = `
+        <div style="background: rgba(245, 158, 11, 0.15); border: 1px solid var(--accent-amber); padding: 8px 12px; border-radius: 6px; font-weight: 700; color: var(--accent-amber); margin-bottom: 8px;">
+          ⚠️ STATUS: ${data.status}
+        </div>
+        <pre style="white-space: pre-wrap; font-size: 0.85rem; color: #cbd5e1; background: var(--bg-card); padding: 12px; border-radius: 8px;">${data.generated_report_text}</pre>
+      `;
+    }
+
+    async function loadSampleLabPanel(type) {
+      let analytes = type === 'diabetic_ckd' ? [
+        { test_name: "eGFR", value: 28, unit: "mL/min/1.73m²" },
+        { test_name: "Serum Creatinine", value: 2.4, unit: "mg/dL" },
+        { test_name: "HbA1c", value: 8.8, unit: "%" }
+      ] : [{ test_name: "Hemoglobin", value: 6.8, unit: "g/dL" }];
+
+      const res = await fetch(`${API_BASE}/lab/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ analytes: analytes })
+      });
+      const data = await res.json();
+      let html = `<table class="clinical-table"><tr><th>Analyte</th><th>Result</th><th>Status</th><th>Flag & Reference Range</th></tr>`;
+      data.evaluated_analytes.forEach(a => {
+        html += `<tr><td><strong>${a.canonical_name}</strong></td><td>${a.value} ${a.unit}</td><td><span class="badge-${a.status}">${a.status.toUpperCase()}</span></td><td>${a.flag_message}</td></tr>`;
+      });
+      html += `</table>`;
+      document.getElementById('lab-result-box').innerHTML = html;
+    }
+
+    async function checkDDI(drugs) {
+      const res = await fetch(`${API_BASE}/drug/check-interactions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ drugs: drugs })
+      });
+      const data = await res.json();
+      const box = document.getElementById('drug-result-box');
+      let html = `<div style="color: var(--accent-rose); font-weight: 700;">⚠️ ${data.interactions_count} Interaction(s):</div>`;
+      data.interactions.forEach(ddi => {
+        html += `<div style="background: var(--bg-card-hover); padding: 10px; border-radius: 6px; margin-top: 6px;"><strong>${ddi.drug_1.toUpperCase()} + ${ddi.drug_2.toUpperCase()}</strong>: ${ddi.clinical_action}</div>`;
+      });
+      box.innerHTML = html;
+    }
+
+    async function loadDrugMonograph(drug) {
+      const res = await fetch(`${API_BASE}/drug/monograph/${drug}`);
+      const data = await res.json();
+      document.getElementById('drug-result-box').innerHTML = `<pre style="white-space: pre-wrap; font-size: 0.85rem; color: #cbd5e1;">${JSON.stringify(data, null, 2)}</pre>`;
+    }
+
+    async function searchPubMed() {
+      const q = document.getElementById('pubmed-query').value || "SGLT2 inhibitors";
+      const res = await fetch(`${API_BASE}/research/search`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: q })
+      });
+      const data = await res.json();
+      let html = '';
+      data.papers.forEach(p => {
+        html += `<div style="background: var(--bg-card-hover); padding: 10px; border-radius: 6px; margin-bottom: 6px;"><strong>${p.title}</strong> (${p.study_type})</div>`;
+      });
+      document.getElementById('pubmed-result-box').innerHTML = html;
+    }
+
+    async function compareGuidelines(topic) {
+      const res = await fetch(`${API_BASE}/guidelines/compare`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic: topic })
+      });
+      const data = await res.json();
+      document.getElementById('compare-result-box').innerHTML = `<pre style="white-space: pre-wrap; font-size: 0.85rem; color: #cbd5e1;">${JSON.stringify(data, null, 2)}</pre>`;
+    }
+  </script>
+</body>
+</html>

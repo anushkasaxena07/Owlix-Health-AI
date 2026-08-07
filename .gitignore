@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+chroma_db/
+uploaded_docs/
+audit_log.db
+.DS_Store

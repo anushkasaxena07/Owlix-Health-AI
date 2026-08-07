@@ -97,19 +97,18 @@ class OwlixChain:
                 logger.warning(f"Gemini LLM init fallback: {e}")
 
     def register_session_document(self, session_id: str, parsed_doc: ParsedDocument):
-        """Registers uploaded report under session_id, 'default', and 'latest' to guarantee session binding."""
-        self.clear_session_document(session_id)
+        """Registers uploaded report strictly under session_id and 'default' to guarantee session binding."""
+        sid = session_id.strip() if session_id else "default"
+        self.clear_session_document(sid)
 
-        self.session_documents[session_id] = parsed_doc
-        self.session_documents["default"] = parsed_doc
-        self.session_documents["latest"] = parsed_doc
-        logger.info(f"Session '{session_id}' registered report ({parsed_doc.filename})")
+        self.session_documents[sid] = parsed_doc
+        logger.info(f"Session '{sid}' registered report ({parsed_doc.filename})")
 
         report_chunks = []
         if parsed_doc.sections:
             for idx, sec in enumerate(parsed_doc.sections):
                 report_chunks.append(ClinicalChunk(
-                    chunk_id=f"rep_{parsed_doc.doc_id}_{idx}",
+                    chunk_id=f"rep_{sid}_{parsed_doc.doc_id}_{idx}",
                     text=f"Report [{parsed_doc.filename}] Section '{sec.heading}': {sec.text}",
                     source_org=f"Uploaded Report ({parsed_doc.filename})",
                     publication_date="2026",
@@ -121,7 +120,7 @@ class OwlixChain:
             for idx in range(0, len(text_lines), 6):
                 chunk_txt = "\n".join(text_lines[idx:idx+6])
                 report_chunks.append(ClinicalChunk(
-                    chunk_id=f"rep_{parsed_doc.doc_id}_{idx}",
+                    chunk_id=f"rep_{sid}_{parsed_doc.doc_id}_{idx}",
                     text=f"Report [{parsed_doc.filename}] snippet: {chunk_txt}",
                     source_org=f"Uploaded Report ({parsed_doc.filename})",
                     publication_date="2026",
@@ -131,35 +130,29 @@ class OwlixChain:
 
         if report_chunks:
             self.hybrid_retriever.add_chunks(report_chunks)
-            logger.info(f"Indexed {len(report_chunks)} report chunks into retriever for session '{session_id}'")
+            logger.info(f"Indexed {len(report_chunks)} report chunks into retriever for session '{sid}'")
 
     def clear_session_document(self, session_id: str):
-        """Clears active session report."""
-        if session_id in self.session_documents:
-            del self.session_documents[session_id]
-        if "default" in self.session_documents:
-            del self.session_documents["default"]
-        if "latest" in self.session_documents:
-            del self.session_documents["latest"]
+        """Clears active session report strictly for session_id."""
+        sid = session_id.strip() if session_id else "default"
+        if sid in self.session_documents:
+            del self.session_documents[sid]
 
-        keys_to_remove = [k for k, chunk in self.hybrid_retriever.chunks_registry.items() if chunk.document_type == "patient_report"]
+        # Purge report vector chunks belonging to this session
+        keys_to_remove = [
+            k for k, chunk in self.hybrid_retriever.chunks_registry.items()
+            if chunk.document_type == "patient_report" and (f"rep_{sid}_" in k or f"rep_default_" in k)
+        ]
         for k in keys_to_remove:
             del self.hybrid_retriever.chunks_registry[k]
 
-        logger.info(f"Session '{session_id}' cleared active report and purged report vector chunks.")
+        logger.info(f"Session '{sid}' cleared active report and purged report vector chunks.")
 
     def get_active_document(self, session_id: str) -> Optional[ParsedDocument]:
-        """Robust active document lookup trying session_id -> 'default' -> 'latest' -> documents_store."""
-        if session_id in self.session_documents:
-            return self.session_documents[session_id]
-        if "default" in self.session_documents:
-            return self.session_documents["default"]
-        if "latest" in self.session_documents:
-            return self.session_documents["latest"]
-        if self.session_documents:
-            return list(self.session_documents.values())[-1]
-        if self.doc_intel.documents_store:
-            return list(self.doc_intel.documents_store.values())[-1]
+        """Strict per-session active document lookup ensuring multi-tenant privacy."""
+        sid = session_id.strip() if session_id else "default"
+        if sid in self.session_documents:
+            return self.session_documents[sid]
         return None
 
     def get_session_status(self, session_id: str) -> Dict[str, Any]:

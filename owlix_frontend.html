@@ -386,7 +386,7 @@
         </div>
         <div class="important-note-content">
           <div class="important-note-title">Advisory</div>
-          <div class="important-note-body">Clinical decision support only. Verify against primary sources before acting. Ask any medical question or follow-up query below.</div>
+          <div class="important-note-body">Clinical decision support only. Verify against primary sources before acting. Upload a report to enable Interactive Report Q&amp;A Chatbot Mode!</div>
         </div>
       </div>
     </div>
@@ -403,7 +403,7 @@
       </div>
 
       <div class="input-box-wrapper">
-        <input type="text" id="user-query" class="query-input" placeholder="Ask a medical question or follow-up..." onkeydown="if(event.key==='Enter') sendChatQuery()">
+        <input type="text" id="user-query" class="query-input" placeholder="Ask a medical question or ask about an uploaded report..." onkeydown="if(event.key==='Enter') sendChatQuery()">
         <div class="action-buttons-row">
           <button id="voice-btn" class="btn-mode-voice" onclick="toggleVoiceInput('user-query', 'voice-btn')">🎙️ VOICE</button>
           <button id="submit-btn" class="btn-mode-text" onclick="sendChatQuery()">⌨️ SEARCH</button>
@@ -442,7 +442,7 @@
       try {
         const res = await fetch(`${API_BASE}/upload-doc`, { method: 'POST', body: formData });
         const data = await res.json();
-        alert(`Report '${data.filename}' uploaded & bound to active chat session! You can now ask any question about this report.`);
+        alert(`Report '${data.filename}' uploaded! Interactive Report Q&A Chatbot Mode is now active. Ask anything about this report.`);
         sendChatQuery(`Summarize uploaded report ${data.filename}`);
       } catch (e) { alert("Upload failed."); }
     }
@@ -464,7 +464,7 @@
       recognition.start();
     }
 
-    function toggleSpeech(btnId, defText, mgmtText) {
+    function toggleSpeech(btnId, speechText) {
       if (!('speechSynthesis' in window)) return alert("Speech Synthesis not supported.");
 
       const btn = document.getElementById(btnId);
@@ -476,9 +476,8 @@
         return;
       }
 
-      const textToRead = `Clinical Consult Note. Definition: ${defText}. Management: ${mgmtText}`;
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(textToRead);
+      const utterance = new SpeechSynthesisUtterance(speechText);
       utterance.rate = 0.95;
 
       utterance.onstart = () => { isSpeaking = true; if (btn) { btn.innerText = "⏹️ STOP READING"; btn.classList.add('speaking'); } };
@@ -538,69 +537,123 @@
         });
         const data = await res.json();
 
-        // Build 10-Part Consult Note
-        const def = data.definition || data.summary || `Clinical overview for ${q}.`;
-        const norm = data.normal_range || "Target baseline: eGFR ≥ 60 mL/min, UACR < 30 mg/g, HbA1c < 7.0%, BP < 130/80 mmHg.";
-        const causes = data.causes || "Primary risk factors, pathophysiology, and clinical indications.";
-        const feat = data.clinical_features || "Symptom presentation, physical examination signs, and lab markers.";
-        const diag = data.diagnosis || "Diagnostic evaluation criteria, lab workup, and clinical staging.";
-        const mgmt = data.management || data.summary || "Step-wise management protocol and clinical decision support.";
-        const comp = data.complications || "Disease trajectory hazards, organ strain, and adverse drug reaction alerts.";
+        // ── IF UPLOADED DOCUMENT MODE ACTIVE: SHOW DIRECT UNTEMPLATE-BASED REPORT ANSWER CARD ──
+        if (data.is_doc_mode || data.direct_answer) {
+          const directAns = data.direct_answer || data.definition;
+          const reportName = data.report_filename || "Uploaded Report";
+          let pct = parseConfidencePercent(data.confidence) || 98;
 
-        let confidenceText = data.confidence || "96% High Confidence";
-        if (confidenceText.toLowerCase() === "high") confidenceText = "96% High Confidence";
-        let pct = parseConfidencePercent(confidenceText) || 96;
-
-        let refsHTML = "";
-        if (data.references && data.references.length > 0) {
-          data.references.forEach(r => {
-            const title = (typeof r === 'string') ? r : (r.title || r.name || "WHO / ESC / KDIGO Guidelines");
-            const year = (typeof r === 'object' && r.year) ? r.year : '2025';
-            refsHTML += `<div style="margin-bottom: 4px;">— <strong>${title}</strong> (${year})</div>`;
-          });
-        } else {
-          refsHTML = `<div>— <strong>KDIGO 2024 Clinical Practice Guidelines</strong> (2025)</div><div>— <strong>WHO / ESC / ADA Guidelines</strong> (2025)</div>`;
-        }
-
-        aiCard.innerHTML = `
-          <div class="response-header">
-            <div>
-              <div class="response-header-title">Consult Note</div>
-              <div class="response-header-meta">${new Date().toLocaleString('en-US', {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})}</div>
+          aiCard.innerHTML = `
+            <div class="response-header">
+              <div>
+                <div class="response-header-title">📄 Report Analysis — ${reportName}</div>
+                <div class="response-header-meta">${new Date().toLocaleString('en-US', {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})}</div>
+              </div>
+              <button id="read_btn_${msgId}" class="btn-read-aloud" onclick="toggleSpeech('read_btn_${msgId}', '${directAns.replace(/'/g, "\\'").replace(/\n/g, ' ')}')">🔊 READ ALOUD</button>
             </div>
-            <button id="read_btn_${msgId}" class="btn-read-aloud" onclick="toggleSpeech('read_btn_${msgId}', '${def.replace(/'/g, "\\'")}', '${mgmt.replace(/'/g, "\\'")}')">🔊 READ ALOUD</button>
-          </div>
 
-          <div class="section-list">
-            <div class="section-block"><div class="section-index">01</div><div class="section-body"><div class="section-title">Definition</div><div class="section-content">${def}</div></div></div>
-            <div class="section-block"><div class="section-index">02</div><div class="section-body"><div class="section-title">Normal Range</div><div class="section-content">${norm}</div></div></div>
-            <div class="section-block"><div class="section-index">03</div><div class="section-body"><div class="section-title">Causes</div><div class="section-content">${causes}</div></div></div>
-            <div class="section-block"><div class="section-index">04</div><div class="section-body"><div class="section-title">Clinical Features</div><div class="section-content">${feat}</div></div></div>
-            <div class="section-block"><div class="section-index">05</div><div class="section-body"><div class="section-title">Diagnosis</div><div class="section-content">${diag}</div></div></div>
-            <div class="section-block"><div class="section-index">06</div><div class="section-body"><div class="section-title">Management</div><div class="section-content">${mgmt}</div></div></div>
-            <div class="section-block"><div class="section-index">07</div><div class="section-body"><div class="section-title">Complications</div><div class="section-content">${comp}</div></div></div>
-            <div class="section-block"><div class="section-index">08</div><div class="section-body"><div class="section-title">References</div><div class="section-content">${refsHTML}</div></div></div>
-            
-            <div class="section-block">
-              <div class="section-index">09</div>
-              <div class="section-body">
-                <div class="section-title">Confidence &amp; Evidence Score</div>
-                <div class="confidence-row">
-                  <span class="confidence-text">${confidenceText}</span>
-                  <div class="confidence-track"><div class="confidence-fill" style="width: ${pct}%;"></div></div>
+            <div class="section-list">
+              <div class="section-block">
+                <div class="section-index">📄</div>
+                <div class="section-body">
+                  <div class="section-title">Direct Answer &amp; Report Findings</div>
+                  <div class="section-content">${directAns}</div>
+                </div>
+              </div>
+
+              <div class="section-block">
+                <div class="section-index">📚</div>
+                <div class="section-body">
+                  <div class="section-title">Citation &amp; Source</div>
+                  <div class="section-content"><div>— <strong>Parsed Clinical Document: ${reportName}</strong> (2026)</div></div>
+                </div>
+              </div>
+
+              <div class="section-block">
+                <div class="section-index">📊</div>
+                <div class="section-body">
+                  <div class="section-title">Confidence &amp; Evidence Score</div>
+                  <div class="confidence-row">
+                    <span class="confidence-text">${data.confidence || '98% High Confidence'}</span>
+                    <div class="confidence-track"><div class="confidence-fill" style="width: ${pct}%;"></div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section-block">
+                <div class="section-index">💬</div>
+                <div class="section-body">
+                  <div class="section-title">Suggested Report Questions</div>
+                  <div id="sug_${msgId}" class="suggested-wrap"></div>
                 </div>
               </div>
             </div>
+          `;
+        } else {
+          // ── STANDARD CLINICAL MODE: SHOW FULL 10-PART CONSULT NOTE ──
+          const def = data.definition || `Clinical overview for ${q}.`;
+          const norm = data.normal_range || "Target baseline: eGFR ≥ 60 mL/min, UACR < 30 mg/g, HbA1c < 7.0%, BP < 130/80 mmHg.";
+          const causes = data.causes || "Primary risk factors, pathophysiology, and clinical indications.";
+          const feat = data.clinical_features || "Symptom presentation, physical examination signs, and lab markers.";
+          const diag = data.diagnosis || "Diagnostic evaluation criteria, lab workup, and clinical staging.";
+          const mgmt = data.management || "Step-wise management protocol and clinical decision support.";
+          const comp = data.complications || "Disease trajectory hazards, organ strain, and adverse drug reaction alerts.";
 
-            <div class="section-block">
-              <div class="section-index">10</div>
-              <div class="section-body">
-                <div class="section-title">Suggested Follow-Up Questions</div>
-                <div id="sug_${msgId}" class="suggested-wrap"></div>
+          let confidenceText = data.confidence || "96% High Confidence";
+          if (confidenceText.toLowerCase() === "high") confidenceText = "96% High Confidence";
+          let pct = parseConfidencePercent(confidenceText) || 96;
+
+          let refsHTML = "";
+          if (data.references && data.references.length > 0) {
+            data.references.forEach(r => {
+              const title = (typeof r === 'string') ? r : (r.title || r.name || "WHO / ESC / KDIGO Guidelines");
+              const year = (typeof r === 'object' && r.year) ? r.year : '2025';
+              refsHTML += `<div style="margin-bottom: 4px;">— <strong>${title}</strong> (${year})</div>`;
+            });
+          } else {
+            refsHTML = `<div>— <strong>KDIGO 2024 Clinical Practice Guidelines</strong> (2025)</div><div>— <strong>WHO / ESC / ADA Guidelines</strong> (2025)</div>`;
+          }
+
+          aiCard.innerHTML = `
+            <div class="response-header">
+              <div>
+                <div class="response-header-title">Consult Note</div>
+                <div class="response-header-meta">${new Date().toLocaleString('en-US', {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})}</div>
+              </div>
+              <button id="read_btn_${msgId}" class="btn-read-aloud" onclick="toggleSpeech('read_btn_${msgId}', 'Definition: ${def.replace(/'/g, "\\'")} Management: ${mgmt.replace(/'/g, "\\')}')">🔊 READ ALOUD</button>
+            </div>
+
+            <div class="section-list">
+              <div class="section-block"><div class="section-index">01</div><div class="section-body"><div class="section-title">Definition</div><div class="section-content">${def}</div></div></div>
+              <div class="section-block"><div class="section-index">02</div><div class="section-body"><div class="section-title">Normal Range</div><div class="section-content">${norm}</div></div></div>
+              <div class="section-block"><div class="section-index">03</div><div class="section-body"><div class="section-title">Causes</div><div class="section-content">${causes}</div></div></div>
+              <div class="section-block"><div class="section-index">04</div><div class="section-body"><div class="section-title">Clinical Features</div><div class="section-content">${feat}</div></div></div>
+              <div class="section-block"><div class="section-index">05</div><div class="section-body"><div class="section-title">Diagnosis</div><div class="section-content">${diag}</div></div></div>
+              <div class="section-block"><div class="section-index">06</div><div class="section-body"><div class="section-title">Management</div><div class="section-content">${mgmt}</div></div></div>
+              <div class="section-block"><div class="section-index">07</div><div class="section-body"><div class="section-title">Complications</div><div class="section-content">${comp}</div></div></div>
+              <div class="section-block"><div class="section-index">08</div><div class="section-body"><div class="section-title">References</div><div class="section-content">${refsHTML}</div></div></div>
+              
+              <div class="section-block">
+                <div class="section-index">09</div>
+                <div class="section-body">
+                  <div class="section-title">Confidence &amp; Evidence Score</div>
+                  <div class="confidence-row">
+                    <span class="confidence-text">${confidenceText}</span>
+                    <div class="confidence-track"><div class="confidence-fill" style="width: ${pct}%;"></div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section-block">
+                <div class="section-index">10</div>
+                <div class="section-body">
+                  <div class="section-title">Suggested Follow-Up Questions</div>
+                  <div id="sug_${msgId}" class="suggested-wrap"></div>
+                </div>
               </div>
             </div>
-          </div>
-        `;
+          `;
+        }
 
         // Populate Suggested Questions Chips (DOM Elements)
         const sugBox = document.getElementById(`sug_${msgId}`);

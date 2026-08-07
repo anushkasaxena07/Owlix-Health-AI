@@ -354,7 +354,7 @@
     <div class="query-card">
       <div class="query-eyebrow">New consult — enter a query or upload a report</div>
       <div class="input-box-wrapper">
-        <input type="text" id="user-query" class="query-input" value="Summarize uploaded report PrepFly_Overview.docx" placeholder="Ask a medical question...">
+        <input type="text" id="user-query" class="query-input" value="" placeholder="Ask any medical question (e.g. Hyperkalemia management, Metformin dosing in CKD, GOLD COPD)...">
 
         <div class="action-buttons-row">
           <button id="voice-btn" class="btn-mode-voice" onclick="toggleVoiceInput('user-query', 'voice-btn')">
@@ -367,10 +367,10 @@
       </div>
 
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <span class="prompt-chip" onclick="setQuery('Summarize uploaded report PrepFly_Overview.docx')">📄 Summarize uploaded report</span>
         <span class="prompt-chip" onclick="setQuery('Hyperkalemia management and emergency treatment protocol')">🩸 Hyperkalemia management</span>
         <span class="prompt-chip" onclick="setQuery('Pulmonary embolism treatment guidelines')">🫁 Pulmonary embolism treatment</span>
         <span class="prompt-chip" onclick="setQuery('Metformin dosing and eGFR renal adjustments in Stage 4 CKD')">💊 Metformin dosing &amp; CKD</span>
+        <span class="prompt-chip" onclick="setQuery('KDIGO 2024 diabetes management guidelines in chronic kidney disease')">🩺 KDIGO 2024 Diabetes &amp; CKD</span>
       </div>
     </div>
 
@@ -502,7 +502,7 @@
     let isListening = false;
 
     window.addEventListener('DOMContentLoaded', () => {
-      submitQuery();
+      // Ready for clinician query or report upload
     });
 
     function toggleTheme() {

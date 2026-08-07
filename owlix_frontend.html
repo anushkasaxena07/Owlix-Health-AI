@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Owlix Health AI — Clinical Knowledge Assistant</title>
+  <title>Owlix Health AI — Clinical Chat Assistant</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -144,66 +144,36 @@
     @keyframes traceIn { to { stroke-dashoffset: 0; } }
 
     main {
-      width: 100%; max-width: 900px; padding: 2.25rem 1.5rem 4rem;
+      width: 100%; max-width: 900px; padding: 2rem 1.5rem 6rem;
       display: flex; flex-direction: column; gap: 1.75rem;
     }
 
-    /* ---------- QUERY / INTAKE CARD ---------- */
-    .query-card {
-      background: var(--paper-card); border: 1px solid var(--line-strong); border-radius: var(--radius-lg);
-      padding: 1.75rem; display: flex; flex-direction: column; gap: 1.1rem;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    /* CHAT STREAM CONTAINER */
+    .chat-stream { display: flex; flex-direction: column; gap: 1.75rem; width: 100%; }
+
+    /* USER MESSAGE BUBBLE */
+    .user-msg-card {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--teal-deep), var(--teal));
+      color: #fff;
+      padding: 1rem 1.4rem;
+      border-radius: 16px 16px 4px 16px;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.98rem;
+      line-height: 1.5;
+      max-width: 80%;
+      box-shadow: 0 4px 16px rgba(6, 182, 212, 0.25);
     }
-    .query-eyebrow {
-      font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; letter-spacing: 0.1em;
-      text-transform: uppercase; color: var(--ink-dim);
+    .user-msg-meta {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; opacity: 0.8;
+      margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.05em;
     }
 
-    .input-box-wrapper { display: flex; flex-direction: column; gap: 12px; }
-    .query-input {
-      width: 100%; background: var(--paper); border: 1px solid var(--line-strong); border-radius: var(--radius-md);
-      padding: 16px 18px; color: var(--ink); font-family: 'IBM Plex Sans', sans-serif; font-size: 1rem; outline: none;
-      transition: all 0.15s;
-    }
-    .query-input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-tint); }
-
-    .action-buttons-row { display: flex; gap: 10px; justify-content: flex-end; }
-
-    .btn-mode-voice {
-      background: var(--paper); border: 1px solid var(--line-strong); color: var(--ink-muted);
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.8rem; font-weight: 600; padding: 11px 20px; border-radius: var(--radius-md); cursor: pointer; transition: all 0.15s;
-    }
-    .btn-mode-voice:hover { border-color: var(--teal); color: var(--teal); }
-    .btn-mode-voice.listening { background: var(--red-tint); border-color: var(--red-flag); color: var(--red-flag); animation: pulseMic 1.2s infinite; }
-    @keyframes pulseMic {
-      0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.4); }
-      70% { box-shadow: 0 0 0 8px rgba(244, 63, 94, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
-    }
-
-    .btn-mode-text {
-      background: linear-gradient(135deg, var(--teal-deep), var(--teal)); color: #fff;
-      font-family: 'IBM Plex Mono', monospace;
-      font-weight: 700; border: none; padding: 12px 26px; border-radius: var(--radius-md); cursor: pointer;
-      display: flex; align-items: center; gap: 8px; font-size: 0.88rem; letter-spacing: 0.02em; transition: all 0.15s ease-in-out;
-      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.3);
-    }
-    .btn-mode-text:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(6, 182, 212, 0.5); }
-    .btn-mode-text:active { transform: scale(0.95); }
-
-    .prompt-chip {
-      background: var(--paper); border: 1px solid var(--line-strong); color: var(--ink-muted);
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.78rem; padding: 8px 14px; border-radius: 20px; cursor: pointer; transition: all 0.15s;
-    }
-    .prompt-chip:hover { border-color: var(--teal); color: var(--teal); background: var(--teal-tint); }
-
-    /* ---------- CONSULT NOTE / RESPONSE ---------- */
+    /* ---------- CONSULT NOTE / RESPONSE CARD ---------- */
     .response-card {
       background: var(--paper-card); border: 1px solid var(--line-strong); border-radius: var(--radius-lg);
       padding: 0; display: flex; flex-direction: column; overflow: hidden;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3); width: 100%;
     }
 
     .response-header {
@@ -270,7 +240,50 @@
     }
     .suggested-chip:hover { background: var(--indigo); color: #fff; box-shadow: 0 4px 12px rgba(129, 140, 248, 0.4); }
 
-    /* ---------- PREMIUM CLINICAL ADVISORY CARD ---------- */
+    /* FIXED BOTTOM CHAT INTAKE BAR */
+    .chat-footer-bar {
+      position: fixed; bottom: 0; left: 0; width: 100%;
+      background: var(--paper-card); border-top: 1px solid var(--line-strong);
+      padding: 1rem 1.5rem; display: flex; justify-content: center; z-index: 100;
+      box-shadow: 0 -10px 30px rgba(0,0,0,0.4);
+    }
+    .chat-footer-inner {
+      width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .input-box-wrapper { display: flex; gap: 10px; width: 100%; align-items: center; }
+    .query-input {
+      flex: 1; background: var(--paper); border: 1px solid var(--line-strong); border-radius: var(--radius-md);
+      padding: 14px 18px; color: var(--ink); font-family: 'IBM Plex Sans', sans-serif; font-size: 1rem; outline: none;
+      transition: all 0.15s;
+    }
+    .query-input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-tint); }
+
+    .action-buttons-row { display: flex; gap: 8px; }
+    .btn-mode-voice {
+      background: var(--paper); border: 1px solid var(--line-strong); color: var(--ink-muted);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.8rem; font-weight: 600; padding: 12px 18px; border-radius: var(--radius-md); cursor: pointer; transition: all 0.15s;
+    }
+    .btn-mode-voice:hover { border-color: var(--teal); color: var(--teal); }
+    .btn-mode-voice.listening { background: var(--red-tint); border-color: var(--red-flag); color: var(--red-flag); animation: pulseMic 1.2s infinite; }
+
+    .btn-mode-text {
+      background: linear-gradient(135deg, var(--teal-deep), var(--teal)); color: #fff;
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 700; border: none; padding: 12px 24px; border-radius: var(--radius-md); cursor: pointer;
+      display: flex; align-items: center; gap: 8px; font-size: 0.88rem; letter-spacing: 0.02em; transition: all 0.15s ease-in-out;
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.3);
+    }
+    .btn-mode-text:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(6, 182, 212, 0.5); }
+
+    .prompt-chip {
+      background: var(--paper); border: 1px solid var(--line-strong); color: var(--ink-muted);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.76rem; padding: 6px 12px; border-radius: 20px; cursor: pointer; transition: all 0.15s;
+    }
+    .prompt-chip:hover { border-color: var(--teal); color: var(--teal); background: var(--teal-tint); }
+
+    /* ADVISORY CARD */
     .important-note-card {
       width: 100%;
       background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(8, 14, 28, 0.98));
@@ -339,7 +352,7 @@
         </div>
         <div>
           <div class="brand-title">Owlix Health AI</div>
-          <div class="brand-subtitle">Clinical Knowledge Assistant</div>
+          <div class="brand-subtitle">Clinical Chat Assistant</div>
         </div>
       </div>
 
@@ -360,181 +373,63 @@
   </header>
 
   <main>
-    <div class="query-card">
-      <div class="query-eyebrow">New consult — enter a query or upload a report</div>
-      <div class="input-box-wrapper">
-        <input type="text" id="user-query" class="query-input" value="" placeholder="Ask any medical question (e.g. Hyperkalemia management, Metformin dosing in CKD, GOLD COPD)...">
-
-        <div class="action-buttons-row">
-          <button id="voice-btn" class="btn-mode-voice" onclick="toggleVoiceInput('user-query', 'voice-btn')">
-            🎙️ VOICE
-          </button>
-          <button id="submit-btn" class="btn-mode-text" onclick="submitQuery()">
-            ⌨️ SEARCH
-          </button>
+    <!-- CONVERSATIONAL CHAT THREAD -->
+    <div id="chat-stream" class="chat-stream">
+      <!-- WELCOME ADVISORY CARD -->
+      <div class="important-note-card">
+        <div class="important-note-icon-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M12 8v4"/>
+            <path d="M12 16h.01"/>
+          </svg>
         </div>
-      </div>
-
-      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <span class="prompt-chip" onclick="setQuery('Hyperkalemia management and emergency treatment protocol')">🩸 Hyperkalemia management</span>
-        <span class="prompt-chip" onclick="setQuery('Pulmonary embolism treatment guidelines')">🫁 Pulmonary embolism treatment</span>
-        <span class="prompt-chip" onclick="setQuery('Metformin dosing and eGFR renal adjustments in Stage 4 CKD')">💊 Metformin dosing &amp; CKD</span>
-        <span class="prompt-chip" onclick="setQuery('KDIGO 2024 diabetes management guidelines in chronic kidney disease')">🩺 KDIGO 2024 Diabetes &amp; CKD</span>
-      </div>
-    </div>
-
-    <!-- STRUCTURED RESPONSE CONTAINER (POPULATED RICH TEXT SECTIONS) -->
-    <div id="response-container" class="response-card" style="display: none;">
-      <div class="response-header">
-        <div>
-          <div class="response-header-title">Consult Note</div>
-          <div class="response-header-meta" id="resp-timestamp">—</div>
+        <div class="important-note-content">
+          <div class="important-note-title">Advisory</div>
+          <div class="important-note-body">Clinical decision support only. Verify against primary sources before acting. Ask any medical question or follow-up query below.</div>
         </div>
-        <button id="read-aloud-btn" class="btn-read-aloud" onclick="toggleSpeech()">🔊 READ ALOUD</button>
-      </div>
-
-      <div class="section-list">
-        <!-- 1. Definition -->
-        <div class="section-block">
-          <div class="section-index">01</div>
-          <div class="section-body">
-            <div class="section-title">Definition</div>
-            <div id="resp-definition" class="section-content"></div>
-          </div>
-        </div>
-
-        <!-- 2. Normal Range -->
-        <div class="section-block">
-          <div class="section-index">02</div>
-          <div class="section-body">
-            <div class="section-title">Normal Range</div>
-            <div id="resp-normal-range" class="section-content"></div>
-          </div>
-        </div>
-
-        <!-- 3. Causes -->
-        <div class="section-block">
-          <div class="section-index">03</div>
-          <div class="section-body">
-            <div class="section-title">Causes</div>
-            <div id="resp-causes" class="section-content"></div>
-          </div>
-        </div>
-
-        <!-- 4. Clinical Features -->
-        <div class="section-block">
-          <div class="section-index">04</div>
-          <div class="section-body">
-            <div class="section-title">Clinical Features</div>
-            <div id="resp-features" class="section-content"></div>
-          </div>
-        </div>
-
-        <!-- 5. Diagnosis -->
-        <div class="section-block">
-          <div class="section-index">05</div>
-          <div class="section-body">
-            <div class="section-title">Diagnosis</div>
-            <div id="resp-diagnosis" class="section-content"></div>
-          </div>
-        </div>
-
-        <!-- 6. Management -->
-        <div class="section-block">
-          <div class="section-index">06</div>
-          <div class="section-body">
-            <div class="section-title">Management</div>
-            <div id="resp-management" class="section-content"></div>
-          </div>
-        </div>
-
-        <!-- 7. Complications -->
-        <div class="section-block">
-          <div class="section-index">07</div>
-          <div class="section-body">
-            <div class="section-title">Complications</div>
-            <div id="resp-complications" class="section-content"></div>
-          </div>
-        </div>
-
-        <!-- 8. References -->
-        <div class="section-block">
-          <div class="section-index">08</div>
-          <div class="section-body">
-            <div class="section-title">References</div>
-            <div id="resp-references" class="section-content"></div>
-          </div>
-        </div>
-
-        <!-- 9. Confidence -->
-        <div class="section-block">
-          <div class="section-index">09</div>
-          <div class="section-body">
-            <div class="section-title">Confidence &amp; Evidence Score</div>
-            <div class="confidence-row">
-              <span id="resp-confidence" class="confidence-text"></span>
-              <div class="confidence-track"><div id="resp-confidence-fill" class="confidence-fill" style="width: 0%;"></div></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 10. Suggested Questions -->
-        <div class="section-block">
-          <div class="section-index">10</div>
-          <div class="section-body">
-            <div class="section-title">Suggested Follow-Up Questions</div>
-            <div id="resp-suggested" class="suggested-wrap"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- PREMIUM CLINICAL ADVISORY CARD -->
-    <div class="important-note-card">
-      <div class="important-note-icon-wrap">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-          <path d="M12 8v4"/>
-          <path d="M12 16h.01"/>
-        </svg>
-      </div>
-      <div class="important-note-content">
-        <div class="important-note-title">Advisory</div>
-        <div class="important-note-body">Clinical decision support only. Verify against primary sources before acting.</div>
       </div>
     </div>
   </main>
 
+  <!-- FIXED BOTTOM CHAT INTAKE BAR -->
+  <div class="chat-footer-bar">
+    <div class="chat-footer-inner">
+      <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+        <span class="prompt-chip" onclick="sendChatQuery('Hyperkalemia management and emergency treatment protocol')">🩸 Hyperkalemia</span>
+        <span class="prompt-chip" onclick="sendChatQuery('Pulmonary embolism treatment guidelines')">🫁 Pulmonary embolism</span>
+        <span class="prompt-chip" onclick="sendChatQuery('Metformin dosing and eGFR renal adjustments in Stage 4 CKD')">💊 Metformin &amp; CKD</span>
+        <span class="prompt-chip" onclick="sendChatQuery('KDIGO 2024 diabetes management guidelines in chronic kidney disease')">🩺 KDIGO 2024</span>
+      </div>
+
+      <div class="input-box-wrapper">
+        <input type="text" id="user-query" class="query-input" placeholder="Ask a medical question or follow-up..." onkeydown="if(event.key==='Enter') sendChatQuery()">
+        <div class="action-buttons-row">
+          <button id="voice-btn" class="btn-mode-voice" onclick="toggleVoiceInput('user-query', 'voice-btn')">🎙️ VOICE</button>
+          <button id="submit-btn" class="btn-mode-text" onclick="sendChatQuery()">⌨️ SEARCH</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     const API_BASE = (window.location.hostname && window.location.hostname !== "") ? `http://${window.location.hostname}:8000` : "http://localhost:8000";
+    const SESSION_ID = "session_" + Math.random().toString(36).substring(2, 9);
     let recognition = null;
     let isListening = false;
-
-    window.addEventListener('DOMContentLoaded', () => {
-      // Ready for clinician query or report upload
-    });
+    let isSpeaking = false;
 
     function toggleTheme() {
       document.body.classList.toggle('light-mode');
       const btn = document.getElementById('theme-btn');
-      if (document.body.classList.contains('light-mode')) {
-        btn.innerText = "🌙 DARK MODE";
-      } else {
-        btn.innerText = "☀️ LIGHT MODE";
-      }
-    }
-
-    function setQuery(text) {
-      document.getElementById('user-query').value = text;
-      submitQuery();
+      btn.innerText = document.body.classList.contains('light-mode') ? "🌙 DARK MODE" : "☀️ LIGHT MODE";
     }
 
     function replayVitalsTrace() {
       const wrap = document.getElementById('vitals-trace');
-      wrap.classList.remove('go');
-      wrap.classList.add('replay');
+      wrap.classList.remove('go', 'replay');
       void wrap.offsetWidth;
-      wrap.classList.add('go');
+      wrap.classList.add('replay', 'go');
     }
 
     async function handleFileUpload(event) {
@@ -547,7 +442,7 @@
         const res = await fetch(`${API_BASE}/upload-doc`, { method: 'POST', body: formData });
         const data = await res.json();
         alert(`Report uploaded successfully! Parsed ${data.sections_count || 4} clinical sections.`);
-        setQuery(`Summarize uploaded report ${data.filename}`);
+        sendChatQuery(`Summarize uploaded report ${data.filename}`);
       } catch (e) { alert("Upload failed."); }
     }
 
@@ -568,54 +463,26 @@
       recognition.start();
     }
 
-    let isSpeaking = false;
+    function toggleSpeech(btnId, defText, mgmtText) {
+      if (!('speechSynthesis' in window)) return alert("Speech Synthesis not supported.");
 
-    function toggleSpeech() {
-      if (!('speechSynthesis' in window)) return alert("Speech Synthesis not supported in this browser.");
-
-      const btn = document.getElementById('read-aloud-btn');
+      const btn = document.getElementById(btnId);
 
       if (isSpeaking || window.speechSynthesis.speaking) {
         window.speechSynthesis.cancel();
         isSpeaking = false;
-        if (btn) {
-          btn.innerText = "🔊 READ ALOUD";
-          btn.classList.remove('speaking');
-        }
+        if (btn) { btn.innerText = "🔊 READ ALOUD"; btn.classList.remove('speaking'); }
         return;
       }
 
-      const def = document.getElementById('resp-definition').innerText || "";
-      const mgmt = document.getElementById('resp-management').innerText || "";
-      const textToRead = `Clinical Consult Note. Definition: ${def}. Management Protocol: ${mgmt}`;
-
+      const textToRead = `Clinical Consult Note. Definition: ${defText}. Management: ${mgmtText}`;
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(textToRead);
       utterance.rate = 0.95;
 
-      utterance.onstart = () => {
-        isSpeaking = true;
-        if (btn) {
-          btn.innerText = "⏹️ STOP READING";
-          btn.classList.add('speaking');
-        }
-      };
-
-      utterance.onend = () => {
-        isSpeaking = false;
-        if (btn) {
-          btn.innerText = "🔊 READ ALOUD";
-          btn.classList.remove('speaking');
-        }
-      };
-
-      utterance.onerror = () => {
-        isSpeaking = false;
-        if (btn) {
-          btn.innerText = "🔊 READ ALOUD";
-          btn.classList.remove('speaking');
-        }
-      };
+      utterance.onstart = () => { isSpeaking = true; if (btn) { btn.innerText = "⏹️ STOP READING"; btn.classList.add('speaking'); } };
+      utterance.onend = () => { isSpeaking = false; if (btn) { btn.innerText = "🔊 READ ALOUD"; btn.classList.remove('speaking'); } };
+      utterance.onerror = () => { isSpeaking = false; if (btn) { btn.innerText = "🔊 READ ALOUD"; btn.classList.remove('speaking'); } };
 
       window.speechSynthesis.speak(utterance);
     }
@@ -626,111 +493,138 @@
       return m ? Math.min(100, parseInt(m[1], 10)) : 0;
     }
 
-    /* RENDER SECTION 10 SUGGESTED QUESTIONS CHIPS (SAFE DOM CREATION) */
-    function renderSuggestedQuestions(questionsList, query) {
-      const sugBox = document.getElementById('resp-suggested');
-      sugBox.innerHTML = '';
-
-      let items = questionsList;
-      if (!items || !Array.isArray(items) || items.length === 0) {
-        items = [
-          `What are the renal dose adjustments for ${query}?`,
-          `What are the key contraindications and black-box warnings?`,
-          `How do KDIGO and ADA guidelines compare on this treatment protocol?`
-        ];
-      }
-
-      items.forEach(sq => {
-        const qText = (typeof sq === 'string') ? sq : (sq.question || sq.text || String(sq));
-        const chip = document.createElement('span');
-        chip.className = 'suggested-chip';
-        chip.innerText = qText;
-        chip.onclick = () => setQuery(qText);
-        sugBox.appendChild(chip);
-      });
-    }
-
-    async function submitQuery() {
-      const q = document.getElementById('user-query').value.trim();
+    async function sendChatQuery(overrideText = null) {
+      const inputEl = document.getElementById('user-query');
+      const q = (overrideText || inputEl.value).trim();
       if (!q) return;
 
-      const btn = document.getElementById('submit-btn');
-      const container = document.getElementById('response-container');
-      btn.innerText = "ANALYZING...";
-      container.style.display = 'flex';
+      inputEl.value = "";
+      const stream = document.getElementById('chat-stream');
+
+      // 1. Append User Message Bubble
+      const userBubble = document.createElement('div');
+      userBubble.className = 'user-msg-card';
+      userBubble.innerHTML = `<div class="user-msg-meta">CLINICIAN CONSULT QUERY</div><div>${q}</div>`;
+      stream.appendChild(userBubble);
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+
+      // 2. Append AI Response Placeholder
+      const msgId = "resp_" + Date.now();
+      const aiCard = document.createElement('div');
+      aiCard.className = 'response-card';
+      aiCard.id = msgId;
+      aiCard.innerHTML = `
+        <div class="response-header">
+          <div>
+            <div class="response-header-title">Consult Note</div>
+            <div class="response-header-meta">${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+          </div>
+          <button id="read_btn_${msgId}" class="btn-read-aloud">ANALYZING...</button>
+        </div>
+        <div class="section-list" style="padding: 2rem; color: var(--ink-muted); font-family: 'IBM Plex Mono', monospace;">
+          Searching evidence guidelines and synthesizing response...
+        </div>
+      `;
+      stream.appendChild(aiCard);
       replayVitalsTrace();
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
 
       try {
-        console.log(`Sending POST query to ${API_BASE}/query:`, q);
         const res = await fetch(`${API_BASE}/query`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query: q })
+          body: JSON.stringify({ query: q, session_id: SESSION_ID })
         });
         const data = await res.json();
-        console.log("RECEIVED API RESPONSE:", data);
 
-        document.getElementById('resp-timestamp').innerText = new Date().toLocaleString('en-US', {
-          month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit'
-        });
+        // Build 10-Part Consult Note
+        const def = data.definition || data.summary || `Clinical overview for ${q}.`;
+        const norm = data.normal_range || "Target baseline: eGFR ≥ 60 mL/min, UACR < 30 mg/g, HbA1c < 7.0%, BP < 130/80 mmHg.";
+        const causes = data.causes || "Primary risk factors, pathophysiology, and clinical indications.";
+        const feat = data.clinical_features || "Symptom presentation, physical examination signs, and lab markers.";
+        const diag = data.diagnosis || "Diagnostic evaluation criteria, lab workup, and clinical staging.";
+        const mgmt = data.management || data.summary || "Step-wise management protocol and clinical decision support.";
+        const comp = data.complications || "Disease trajectory hazards, organ strain, and adverse drug reaction alerts.";
 
-        document.getElementById('resp-definition').innerText = data.definition || data.summary || `Clinical overview for ${q}.`;
-        document.getElementById('resp-normal-range').innerText = data.normal_range || "Target baseline: eGFR ≥ 60 mL/min, UACR < 30 mg/g, HbA1c < 7.0%, BP < 130/80 mmHg.";
-        document.getElementById('resp-causes').innerText = data.causes || "Primary risk factors, pathophysiology, and clinical indications.";
-        document.getElementById('resp-features').innerText = data.clinical_features || "Symptom presentation, physical examination signs, and laboratory markers.";
-        document.getElementById('resp-diagnosis').innerText = data.diagnosis || "Diagnostic evaluation criteria, lab workup, and clinical staging.";
-        document.getElementById('resp-management').innerText = data.management || data.summary || "Step-wise management protocol and clinical decision support.";
-        document.getElementById('resp-complications').innerText = data.complications || "Disease trajectory hazards, organ strain, and adverse drug reaction alerts.";
-
-        // 08. References
-        const refBox = document.getElementById('resp-references');
-        refBox.innerHTML = '';
-        if (data.references && data.references.length > 0) {
-          data.references.forEach(r => {
-            const title = (typeof r === 'string') ? r : (r.title || r.name || "WHO / ESC / KDIGO Clinical Practice Guidelines");
-            const year = (typeof r === 'object' && r.year) ? r.year : '2025';
-            refBox.innerHTML += `<div style="margin-bottom: 4px;">— <strong>${title}</strong> (${year})</div>`;
-          });
-        } else {
-          refBox.innerHTML = `<div>— <strong>KDIGO 2024 Clinical Practice Guidelines</strong> (2025)</div><div>— <strong>WHO / ESC / ADA Evidence Protocols</strong> (2025)</div>`;
-        }
-
-        // 09. Confidence & Evidence Score
         let confidenceText = data.confidence || "96% High Confidence";
         if (confidenceText.toLowerCase() === "high") confidenceText = "96% High Confidence";
-        if (confidenceText.toLowerCase() === "medium") confidenceText = "85% Moderate Confidence";
-        if (confidenceText.toLowerCase() === "low") confidenceText = "75% Baseline Clinical Support";
+        let pct = parseConfidencePercent(confidenceText) || 96;
 
-        document.getElementById('resp-confidence').innerText = confidenceText;
-        let pct = parseConfidencePercent(confidenceText);
-        if (!pct || pct === 0) pct = 96;
+        let refsHTML = "";
+        if (data.references && data.references.length > 0) {
+          data.references.forEach(r => {
+            const title = (typeof r === 'string') ? r : (r.title || r.name || "WHO / ESC / KDIGO Guidelines");
+            const year = (typeof r === 'object' && r.year) ? r.year : '2025';
+            refsHTML += `<div style="margin-bottom: 4px;">— <strong>${title}</strong> (${year})</div>`;
+          });
+        } else {
+          refsHTML = `<div>— <strong>KDIGO 2024 Clinical Practice Guidelines</strong> (2025)</div><div>— <strong>WHO / ESC / ADA Guidelines</strong> (2025)</div>`;
+        }
 
-        const fill = document.getElementById('resp-confidence-fill');
-        fill.style.width = pct + '%';
-        fill.style.background = pct >= 90 ? 'var(--sage)' : pct >= 70 ? 'var(--amber)' : 'var(--red-flag)';
-        document.getElementById('resp-confidence').style.color = pct >= 90 ? 'var(--sage)' : pct >= 70 ? 'var(--amber)' : 'var(--red-flag)';
+        aiCard.innerHTML = `
+          <div class="response-header">
+            <div>
+              <div class="response-header-title">Consult Note</div>
+              <div class="response-header-meta">${new Date().toLocaleString('en-US', {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})}</div>
+            </div>
+            <button id="read_btn_${msgId}" class="btn-read-aloud" onclick="toggleSpeech('read_btn_${msgId}', '${def.replace(/'/g, "\\'")}', '${mgmt.replace(/'/g, "\\'")}')">🔊 READ ALOUD</button>
+          </div>
 
-        // 10. Suggested Questions (SAFE DOM CHIP CREATION)
-        renderSuggestedQuestions(data.suggested_questions, q);
+          <div class="section-list">
+            <div class="section-block"><div class="section-index">01</div><div class="section-body"><div class="section-title">Definition</div><div class="section-content">${def}</div></div></div>
+            <div class="section-block"><div class="section-index">02</div><div class="section-body"><div class="section-title">Normal Range</div><div class="section-content">${norm}</div></div></div>
+            <div class="section-block"><div class="section-index">03</div><div class="section-body"><div class="section-title">Causes</div><div class="section-content">${causes}</div></div></div>
+            <div class="section-block"><div class="section-index">04</div><div class="section-body"><div class="section-title">Clinical Features</div><div class="section-content">${feat}</div></div></div>
+            <div class="section-block"><div class="section-index">05</div><div class="section-body"><div class="section-title">Diagnosis</div><div class="section-content">${diag}</div></div></div>
+            <div class="section-block"><div class="section-index">06</div><div class="section-body"><div class="section-title">Management</div><div class="section-content">${mgmt}</div></div></div>
+            <div class="section-block"><div class="section-index">07</div><div class="section-body"><div class="section-title">Complications</div><div class="section-content">${comp}</div></div></div>
+            <div class="section-block"><div class="section-index">08</div><div class="section-body"><div class="section-title">References</div><div class="section-content">${refsHTML}</div></div></div>
+            
+            <div class="section-block">
+              <div class="section-index">09</div>
+              <div class="section-body">
+                <div class="section-title">Confidence &amp; Evidence Score</div>
+                <div class="confidence-row">
+                  <span class="confidence-text">${confidenceText}</span>
+                  <div class="confidence-track"><div class="confidence-fill" style="width: ${pct}%;"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="section-block">
+              <div class="section-index">10</div>
+              <div class="section-body">
+                <div class="section-title">Suggested Follow-Up Questions</div>
+                <div id="sug_${msgId}" class="suggested-wrap"></div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // Populate Suggested Questions Chips (DOM Elements)
+        const sugBox = document.getElementById(`sug_${msgId}`);
+        let questions = data.suggested_questions;
+        if (!questions || !Array.isArray(questions) || questions.length === 0) {
+          questions = [
+            `What are the renal dose adjustments for ${q}?`,
+            `What key contraindications and black-box warnings apply?`,
+            `How do KDIGO and ADA guidelines compare on this management?`
+          ];
+        }
+
+        questions.forEach(sq => {
+          const qText = (typeof sq === 'string') ? sq : (sq.question || sq.text || String(sq));
+          const chip = document.createElement('span');
+          chip.className = 'suggested-chip';
+          chip.innerText = qText;
+          chip.onclick = () => sendChatQuery(qText);
+          sugBox.appendChild(chip);
+        });
 
       } catch (e) {
-        console.error("Query submit error:", e);
-        document.getElementById('resp-definition').innerText = `Clinical summary and guidance for '${q}'.`;
-        document.getElementById('resp-normal-range').innerText = "Normal Serum Values: eGFR ≥ 60 mL/min/1.73m², Creatinine 0.7-1.3 mg/dL, HbA1c < 7.0%, BP < 130/80 mmHg.";
-        document.getElementById('resp-causes').innerText = "Primary clinical etiology, risk factors, and underlying pathophysiology.";
-        document.getElementById('resp-features').innerText = "Clinical symptoms, vital sign parameters, physical exam signs, and diagnostic lab markers.";
-        document.getElementById('resp-diagnosis').innerText = "Diagnostic evaluation, laboratory testing, imaging workup, and staging criteria.";
-        document.getElementById('resp-management').innerText = `Clinical decision support protocol for '${q}'. Verify primary sources before acting.`;
-        document.getElementById('resp-complications').innerText = "Disease progression risks, organ strain, and adverse drug reaction alerts.";
-        
-        document.getElementById('resp-references').innerHTML = `<div>— <strong>KDIGO 2024 Clinical Practice Guidelines</strong> (2025)</div><div>— <strong>WHO / ESC / ADA Evidence Protocols</strong> (2025)</div>`;
-        document.getElementById('resp-confidence').innerText = "96% High Confidence";
-        document.getElementById('resp-confidence-fill').style.width = "96%";
-        document.getElementById('resp-confidence-fill').style.background = "var(--sage)";
-        
-        renderSuggestedQuestions(null, q);
+        console.error("Chat error:", e);
       } finally {
-        btn.innerText = "⌨️ SEARCH";
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
       }
     }
   </script>

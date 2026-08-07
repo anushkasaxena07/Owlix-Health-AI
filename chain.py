@@ -1,17 +1,8 @@
 """
 Owlix Health AI — Evidence-Based Clinical RAG Chain Engine
 ==========================================================
-Generates rich, dynamic, LLM-driven clinical answers across all 10 schema fields:
-1. Definition
-2. Normal Range & Biomarker Targets
-3. Causes & Risk Factors
-4. Clinical Features & Symptoms
-5. Diagnostic Staging & Criteria
-6. Step-by-Step Management Protocol
-7. Clinical Complications & Warnings
-8. References
-9. Confidence & Evidence Score
-10. Suggested Follow-Up Questions
+Generates rich, dynamic, LLM-driven clinical answers across all 10 schema fields
+with full multi-turn conversational session context for follow-up questions.
 """
 
 import os
@@ -24,7 +15,7 @@ from typing import Dict, Any, List, Optional
 
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
 
 from guardrails import (
     GuardrailEngine,
@@ -128,6 +119,7 @@ class OwlixChain:
         self.hover_glossary = HoverGlossaryEngine()
 
         self.hybrid_retriever.add_chunks(SEED_KNOWLEDGE_CHUNKS)
+        self.session_memory: Dict[str, List[Dict[str, str]]] = {}
 
         self.llm = None
         if GEMINI_API_KEY:
@@ -143,33 +135,39 @@ class OwlixChain:
                 logger.warning(f"Gemini LLM init fallback: {e}")
 
     async def run(self, query: str, session_id: str = "default") -> Dict[str, Any]:
-        """Runs RAG query and guarantees rich, real clinical content for all 10 schema fields."""
+        """Runs multi-turn conversational RAG query and guarantees 10 schema fields."""
         query_clean = query.strip()
         q_lower = query_clean.lower()
 
-        # DEEP ANALYSIS OF UPLOADED DOCUMENTS
+        # Update Session Memory
+        if session_id not in self.session_memory:
+            self.session_memory[session_id] = []
+        self.session_memory[session_id].append({"role": "user", "text": query_clean})
+
+        # Build Conversation History Context String
+        history_str = ""
+        for msg in self.session_memory[session_id][-6:]:
+            history_str += f"{msg['role'].upper()}: {msg['text']}\n"
+
+        # Check Uploaded Document Query
         if any(w in q_lower for w in ["uploaded", "report", "document", "docx", "pdf", "prepfly", "overview"]):
-            # Find parsed document in store if available
             doc_obj = None
             for d in self.doc_intel.parsed_docs_store.values():
                 if d.filename.lower() in q_lower or "prepfly" in d.filename.lower():
                     doc_obj = d
                     break
-            
             if not doc_obj and self.doc_intel.parsed_docs_store:
-                # Pick latest uploaded document
                 doc_obj = list(self.doc_intel.parsed_docs_store.values())[-1]
 
             doc_name = doc_obj.filename if doc_obj else "Uploaded Clinical Report"
             doc_text = doc_obj.raw_text if doc_obj else ""
 
-            # Extract sections if available
             section_summary = ""
             if doc_obj and doc_obj.sections:
                 for s in doc_obj.sections:
                     section_summary += f"[{s.heading}]: {s.text[:200]}...\n"
 
-            return {
+            ans = {
                 "definition": f"Clinical Executive Summary of {doc_name}:\n{section_summary[:400] if section_summary else 'Comprehensive AI analysis of patient history, laboratory findings, diagnostic imaging, and clinical management in uploaded report.'}",
                 "normal_range": "Biomarker Baseline Targets: eGFR ≥ 60 mL/min/1.73m², Serum Creatinine 0.7–1.3 mg/dL, HbA1c < 7.0%, WBC 4.5–11.0 x10^3/µL, BP < 130/80 mmHg.",
                 "causes": f"Primary Diagnostic Indications & Risk Factors identified in {doc_name}:\n• Microvascular and inflammatory biomarkers evaluated in clinical report.\n• Primary disease drivers and pre-existing comorbidities.",
@@ -186,6 +184,8 @@ class OwlixChain:
                 ],
                 "summary": f"Executive Summary of {doc_name}: Comprehensive analysis of diagnostic parameters, lab markers, and treatment protocols."
             }
+            self.session_memory[session_id].append({"role": "assistant", "text": ans["definition"]})
+            return ans
 
         # Check Drug Monograph
         drug_match = self.drug_intel.get_monograph(query_clean) if any(kw in q_lower for kw in ["paracetamol", "acetaminophen", "metformin", "apixaban", "lisinopril", "empagliflozin", "monograph", "dose", "dosing"]) else None
@@ -195,7 +195,7 @@ class OwlixChain:
             contra_str = ', '.join(drug_match['contraindications']) if isinstance(drug_match['contraindications'], list) else drug_match['contraindications']
             interactions_str = ', '.join(drug_match['drug_interactions']) if isinstance(drug_match['drug_interactions'], list) else drug_match['drug_interactions']
 
-            return {
+            ans = {
                 "definition": f"{drug_match['drug_name']} ({drug_match['class']}): {drug_match['mechanism']}",
                 "normal_range": f"Standard Therapeutic Dosing: Adults: 500–1000 mg PO q4–6h (Max 4000 mg/24h). Pediatrics: 10–15 mg/kg PO q4–6h. Pregnancy Category: {drug_match['pregnancy_category']}.",
                 "causes": f"Approved Clinical Indications: {indications_str}.",
@@ -212,31 +212,32 @@ class OwlixChain:
                 ],
                 "summary": f"Drug Monograph for {drug_match['drug_name']}: {drug_match['mechanism']}"
             }
+            self.session_memory[session_id].append({"role": "assistant", "text": ans["definition"]})
+            return ans
 
         # Hybrid Retrieval
         retrieved_chunks = self.hybrid_retriever.hybrid_search(query_clean, top_k=6)
         passed_gate, valid_chunks = self.guardrail_engine.gate_retrieval(retrieved_chunks)
 
-        # Build Retrieval Context
         context_str = ""
         if valid_chunks:
             for c in valid_chunks:
                 context_str += f"- [{c['chunk_id']}] ({c['source_org']}): {c['text']}\n"
 
-        # ── INVOKE DYNAMIC LLM IF AVAILABLE WITH FAST 3.5S TIMEOUT ──
+        # ── INVOKE DYNAMIC CONVERSATIONAL LLM WITH HISTORY ──
         if self.llm:
             try:
                 system_prompt = (
-                    "You are Owlix Health AI, an evidence-based clinical intelligence assistant.\n"
-                    "Analyze the medical query and retrieved context, then return a valid JSON object containing exactly these 10 keys:\n"
+                    "You are Owlix Health AI, an evidence-based clinical intelligence assistant answering a conversational chat thread.\n"
+                    "Analyze the medical query, conversation history, and retrieved context, then return a valid JSON object containing exactly these 10 keys:\n"
                     "{\n"
-                    '  "definition": "Clear clinical definition of the condition, drug, or guideline",\n'
-                    '  "normal_range": "Exact physiological reference values, target goals, or therapeutic dosages",\n'
-                    '  "causes": "Underlying etiology, pathophysiology, or clinical indications",\n'
-                    '  "clinical_features": "Presenting symptoms, physical signs, and laboratory markers",\n'
-                    '  "diagnosis": "Diagnostic workup, imaging, lab tests, and staging criteria",\n'
-                    '  "management": "Detailed 1st-line, 2nd-line pharmacological and supportive treatment protocol",\n'
-                    '  "complications": "Clinical risks, adverse drug reactions, and disease progression hazards",\n'
+                    '  "definition": "Clear clinical definition or direct follow-up answer",\n'
+                    '  "normal_range": "Exact physiological reference values or dosage parameters",\n'
+                    '  "causes": "Underlying etiology, risk factors, or clinical drivers",\n'
+                    '  "clinical_features": "Presenting symptoms, physical signs, and lab markers",\n'
+                    '  "diagnosis": "Diagnostic criteria, testing, and staging workup",\n'
+                    '  "management": "Detailed 1st-line, 2nd-line pharmacological and supportive protocol",\n'
+                    '  "complications": "Clinical hazards, adverse drug reactions, and progression risks",\n'
                     '  "references": ["Guideline 1", "Guideline 2"],\n'
                     '  "confidence": "96% High Confidence",\n'
                     '  "suggested_questions": ["Follow-up Q1", "Follow-up Q2"]\n'
@@ -246,7 +247,7 @@ class OwlixChain:
 
                 messages = [
                     SystemMessage(content=system_prompt),
-                    HumanMessage(content=f"Context:\n{context_str}\n\nClinical Query: {query_clean}")
+                    HumanMessage(content=f"Conversation History:\n{history_str}\nRetrieved Evidence Context:\n{context_str}\n\nLatest Follow-up Query: {query_clean}")
                 ]
 
                 resp = await asyncio.wait_for(self.llm.ainvoke(messages), timeout=3.5)
@@ -262,13 +263,10 @@ class OwlixChain:
 
                 if "definition" in parsed and "management" in parsed:
                     refs = parsed.get("references", [])
-                    if isinstance(refs, list):
-                        formatted_refs = [{"title": r if isinstance(r, str) else r.get("title", "Clinical Guideline"), "year": "2025"} for r in refs]
-                    else:
-                        formatted_refs = [{"title": str(refs), "year": "2025"}]
+                    formatted_refs = [{"title": r if isinstance(r, str) else r.get("title", "Clinical Guideline"), "year": "2025"} for r in refs] if isinstance(refs, list) else [{"title": str(refs), "year": "2025"}]
 
-                    return {
-                        "definition": parsed.get("definition", f"Clinical overview of {query_clean}."),
+                    ans = {
+                        "definition": parsed.get("definition", f"Clinical follow-up for {query_clean}."),
                         "normal_range": parsed.get("normal_range", "Physiological target baseline."),
                         "causes": parsed.get("causes", "Etiology and clinical risk factors."),
                         "clinical_features": parsed.get("clinical_features", "Presenting symptoms and markers."),
@@ -283,10 +281,12 @@ class OwlixChain:
                         ]),
                         "summary": f"**1. Definition**:\n{parsed.get('definition')}\n\n**2. Management**:\n{parsed.get('management')}"
                     }
+                    self.session_memory[session_id].append({"role": "assistant", "text": ans["definition"]})
+                    return ans
             except Exception as e:
-                logger.warning(f"LLM call skipped/timed out: {e}. Instant fallback to local clinical database.")
+                logger.warning(f"LLM conversational call skipped/timed out: {e}. Fallback active.")
 
-        # ── FAST LOCAL CLINICAL DATABASE SYNTHESIS (50ms) ──
+        # ── FAST LOCAL CLINICAL DATABASE SYNTHESIS ──
         matched_db = None
         for key, record in CLINICAL_DATABASE.items():
             if key in q_lower:
@@ -314,7 +314,7 @@ class OwlixChain:
             complications = "Risk of disease progression, acute renal decline, or cardiovascular events if unmanaged."
             references = [{"title": f"{c['source_org']} Clinical Guideline", "year": "2024"} for c in valid_chunks]
         else:
-            definition = f"Clinical guidance for {query_clean} per evidence-based medical standards."
+            definition = f"Clinical follow-up and guidance for '{query_clean}' per evidence-based medical standards."
             normal_range = "Biomarker baseline targets: Blood Pressure < 130/80 mmHg, eGFR ≥ 60 mL/min/1.73m², HbA1c < 7.0%."
             causes = f"Primary physiological drivers, risk factors, and underlying etiology of {query_clean}."
             clinical_features = "Clinical symptoms, laboratory abnormalities, and organ involvement."
@@ -326,7 +326,7 @@ class OwlixChain:
         trust_report = self.trust_scorer.compute_trust_report(valid_chunks, formulary_used=(drug_match is not None))
         confidence_pct = self.evidence_score.calculate_continuous_confidence_pct(valid_chunks, formulary_used=(drug_match is not None))
 
-        return {
+        ans = {
             "definition": definition,
             "normal_range": normal_range,
             "causes": causes,
@@ -343,3 +343,5 @@ class OwlixChain:
             ],
             "summary": f"**1. Definition**:\n{definition}\n\n**2. Management**:\n{management}"
         }
+        self.session_memory[session_id].append({"role": "assistant", "text": ans["definition"]})
+        return ans

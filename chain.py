@@ -97,11 +97,9 @@ class OwlixChain:
                 logger.warning(f"Gemini LLM init fallback: {e}")
 
     def register_session_document(self, session_id: str, parsed_doc: ParsedDocument):
-        """Registers uploaded report in session state and indexes its chunks into retriever."""
         self.session_documents[session_id] = parsed_doc
         logger.info(f"Session '{session_id}' registered report ({parsed_doc.filename})")
 
-        # Index report chunks into hybrid retriever for RAG
         report_chunks = []
         if parsed_doc.sections:
             for idx, sec in enumerate(parsed_doc.sections):
@@ -172,7 +170,6 @@ class OwlixChain:
         return pct, label
 
     def _analyze_report_locally(self, query_clean: str, active_doc: ParsedDocument) -> str:
-        """Fallback local smart report analysis engine when LLM is unavailable."""
         doc_name = active_doc.filename
         raw_text = active_doc.raw_text or ""
         q_lower = query_clean.lower()
@@ -242,19 +239,18 @@ class OwlixChain:
             history_str += f"{msg['role'].upper()}: {msg['text']}\n"
 
         active_doc = self.session_documents.get(session_id)
-        if not active_doc and self.doc_intel.documents_store:
+        if not active_doc and self.session_documents:
+            active_doc = list(self.session_documents.values())[-1]
+        elif not active_doc and self.doc_intel.documents_store:
             active_doc = list(self.doc_intel.documents_store.values())[-1]
 
         # ── MODE 2: INTERACTIVE REPORT Q&A CHAT (HYBRID RAG) ──
         if active_doc:
             doc_name = active_doc.filename
 
-            # 1. Retrieve top report chunks
             retrieved_report_chunks = self.hybrid_retriever.hybrid_search(
                 f"{doc_name} {query_clean}", top_k=4
             )
-
-            # 2. Retrieve top medical knowledge chunks
             retrieved_med_chunks = self.hybrid_retriever.hybrid_search(
                 query_clean, top_k=4
             )
@@ -299,6 +295,8 @@ class OwlixChain:
                         f"{med_context_str if med_context_str else 'General clinical practice guidelines active.'}"
                     )
 
+                    prompt = f"Conversation History:\n{history_str}\nDoctor's Question: {query_clean}"
+
                     logger.info(f"--- FULL GEMINI PROMPT PREPARED ---")
                     logger.info(f"SYSTEM PROMPT:\n{system_prompt}")
                     logger.info(f"USER PROMPT:\n{prompt}")
@@ -314,9 +312,6 @@ class OwlixChain:
                         "mode": "report",
                         "doc_name": doc_name,
                         "answer": ans_text,
-                        "definition": ans_text,
-                        "management": ans_text,
-                        "summary": ans_text,
                         "confidence_score": 98,
                         "confidence": "98% High Confidence (Parsed Report)",
                         "references": [{"title": f"Uploaded Report: {doc_name}", "year": "2026"}],
@@ -339,9 +334,6 @@ class OwlixChain:
                 "mode": "report",
                 "doc_name": doc_name,
                 "answer": ans_text,
-                "definition": ans_text,
-                "management": ans_text,
-                "summary": ans_text,
                 "confidence_score": 98,
                 "confidence": "98% High Confidence (Parsed Report)",
                 "references": [{"title": f"Uploaded Report: {doc_name}", "year": "2026"}],
@@ -369,9 +361,6 @@ class OwlixChain:
             ans = {
                 "mode": "general",
                 "answer": ans_text,
-                "definition": ans_text,
-                "management": ans_text,
-                "summary": ans_text,
                 "confidence_score": conf_pct,
                 "confidence": conf_label,
                 "references": [{"title": f"{drug_match['drug_name']} Monograph", "year": "2025"}],
@@ -411,9 +400,6 @@ class OwlixChain:
                 ans = {
                     "mode": "general",
                     "answer": ans_text,
-                    "definition": ans_text,
-                    "management": ans_text,
-                    "summary": ans_text,
                     "confidence_score": conf_pct,
                     "confidence": conf_label,
                     "references": [{"title": "WHO / ESC / KDIGO Practice Guidelines", "year": "2025"}],
@@ -450,9 +436,6 @@ class OwlixChain:
         ans = {
             "mode": "general",
             "answer": ans_text,
-            "definition": ans_text,
-            "management": ans_text,
-            "summary": ans_text,
             "confidence_score": conf_pct,
             "confidence": conf_label,
             "references": refs,

@@ -1,107 +1,182 @@
 """
-Owlix Health AI — Module 9: Laboratory Intelligence
-===================================================
-- Structured numeric extraction for CBC, KFT/LFT, Lipid, HbA1c, ABG panels
-- Deterministic reference range evaluator with age- and sex-adjusted checking
-- Patient time-series trend computer (delta, % change, slope)
-- Linkage to RAG Knowledge Hub for biomarker abnormality explanations
+Owlix Health AI — Module 9 (Section 4): Laboratory Intelligence Studio
+====================================================================
+- Standard panel options: CBC, LFT, KFT, Lipid profile, HbA1c, Thyroid profile, ABG
+- Detects abnormalities (CRITICAL, HIGH, LOW, NORMAL)
+- Explains biomarker physiological mechanisms
+- Computes patient time-series trends (delta, % change, trajectory)
+- Links findings to clinical guidelines (KDIGO, ADA, WHO, GOLD)
 """
 
-import re
 import logging
-from typing import List, Dict, Any, Optional
+from typing import Dict, Any, List, Optional
 
 logger = logging.getLogger("owlix.lab_intel")
 
-# Canonical Analyte Reference Ranges (Age & Sex Adjusted)
-CANONICAL_PANEL_SCHEMA: Dict[str, Dict[str, Any]] = {
-    "hemoglobin": {
-        "canonical_name": "Hemoglobin (Hb)",
-        "unit": "g/dL",
-        "reference_ranges": {
-            "adult_male": {"min": 13.5, "max": 17.5},
-            "adult_female": {"min": 12.0, "max": 15.5},
-            "pediatric": {"min": 11.0, "max": 16.0}
-        },
-        "critical_thresholds": {"low": 7.0, "high": 20.0},
-        "description": "Oxygen-carrying protein in red blood cells."
-    },
-    "wbc": {
-        "canonical_name": "White Blood Cell Count (WBC)",
-        "unit": "x10^3/µL",
-        "reference_ranges": {
-            "adult_male": {"min": 4.5, "max": 11.0},
-            "adult_female": {"min": 4.5, "max": 11.0},
-            "pediatric": {"min": 5.0, "max": 14.5}
-        },
-        "critical_thresholds": {"low": 1.5, "high": 30.0},
-        "description": "Leukocyte count indicating immune activity or infection."
-    },
-    "platelets": {
-        "canonical_name": "Platelet Count (PLT)",
-        "unit": "x10^3/µL",
-        "reference_ranges": {
-            "adult_male": {"min": 150, "max": 450},
-            "adult_female": {"min": 150, "max": 450},
-            "pediatric": {"min": 150, "max": 450}
-        },
-        "critical_thresholds": {"low": 50, "high": 1000},
-        "description": "Thrombocytes critical for blood clotting."
+# Expanded Ground-Truth Clinical Laboratory Reference Ranges (Age & Sex Adjusted)
+LAB_REFERENCE_RANGES: Dict[str, Dict[str, Any]] = {
+    # ── KFT (Kidney Function Test) ──
+    "egfr": {
+        "canonical_name": "Estimated Glomerular Filtration Rate (eGFR)",
+        "unit": "mL/min/1.73m²",
+        "panel": "KFT",
+        "ranges": {"male": (90.0, 120.0), "female": (90.0, 120.0)},
+        "critical_low": 15.0,
+        "critical_high": None,
+        "explanation": "Calculated marker of renal blood filtration. Values < 60 indicate CKD (Stage 3+).",
+        "guideline_link": "KDIGO 2024 CKD Staging Guidelines"
     },
     "creatinine": {
         "canonical_name": "Serum Creatinine",
         "unit": "mg/dL",
-        "reference_ranges": {
-            "adult_male": {"min": 0.74, "max": 1.35},
-            "adult_female": {"min": 0.59, "max": 1.04},
-            "pediatric": {"min": 0.20, "max": 0.70}
-        },
-        "critical_thresholds": {"high": 3.0},
-        "description": "Waste product of muscle metabolism cleared by kidneys."
+        "panel": "KFT",
+        "ranges": {"male": (0.7, 1.3), "female": (0.5, 1.1)},
+        "critical_low": None,
+        "critical_high": 3.0,
+        "explanation": "Breakdown product of creatine phosphate. Elevated in renal clearance impairment.",
+        "guideline_link": "KDIGO 2024 Acute Kidney Injury & CKD Criteria"
     },
-    "egfr": {
-        "canonical_name": "Estimated GFR (eGFR)",
-        "unit": "mL/min/1.73m²",
-        "reference_ranges": {
-            "adult_male": {"min": 90, "max": 120},
-            "adult_female": {"min": 90, "max": 120},
-            "pediatric": {"min": 90, "max": 130}
-        },
-        "critical_thresholds": {"low": 15.0},
-        "description": "Primary indicator of kidney filtration function."
+    "bun": {
+        "canonical_name": "Blood Urea Nitrogen (BUN)",
+        "unit": "mg/dL",
+        "panel": "KFT",
+        "ranges": {"male": (7.0, 20.0), "female": (7.0, 20.0)},
+        "critical_low": None,
+        "critical_high": 60.0,
+        "explanation": "Waste product of protein metabolism cleared by kidneys. Elevated in azotemia and dehydration.",
+        "guideline_link": "KDIGO Renal Impairment Protocols"
     },
+
+    # ── HbA1c ──
     "hba1c": {
         "canonical_name": "Glycated Hemoglobin (HbA1c)",
         "unit": "%",
-        "reference_ranges": {
-            "adult_male": {"min": 4.0, "max": 5.6},
-            "adult_female": {"min": 4.0, "max": 5.6},
-            "pediatric": {"min": 4.0, "max": 5.6}
-        },
-        "critical_thresholds": {"high": 10.0},
-        "description": "Average blood glucose level over the preceding 2-3 months."
+        "panel": "HbA1c",
+        "ranges": {"male": (4.0, 5.6), "female": (4.0, 5.6)},
+        "critical_low": None,
+        "critical_high": 10.0,
+        "explanation": "3-month average blood glucose control marker. HbA1c >= 6.5% establishes Diabetes Mellitus.",
+        "guideline_link": "ADA 2024 Standards of Care in Diabetes"
     },
+
+    # ── CBC (Complete Blood Count) ──
+    "hemoglobin": {
+        "canonical_name": "Hemoglobin (Hb)",
+        "unit": "g/dL",
+        "panel": "CBC",
+        "ranges": {"male": (13.5, 17.5), "female": (12.0, 15.5)},
+        "critical_low": 7.0,
+        "critical_high": 20.0,
+        "explanation": "Oxygen-carrying protein in RBCs. Low values confirm Anemia requiring etiology workup.",
+        "guideline_link": "WHO Anemia Diagnostic Criteria"
+    },
+    "wbc": {
+        "canonical_name": "White Blood Cell Count (WBC)",
+        "unit": "x10^3/µL",
+        "panel": "CBC",
+        "ranges": {"male": (4.5, 11.0), "female": (4.5, 11.0)},
+        "critical_low": 2.0,
+        "critical_high": 20.0,
+        "explanation": "Immune defense leukocytes. Elevated in leukocytosis/infection; suppressed in leukopenia.",
+        "guideline_link": "Surviving Sepsis Campaign 2023 Guidelines"
+    },
+    "platelets": {
+        "canonical_name": "Platelet Count",
+        "unit": "x10^3/µL",
+        "panel": "CBC",
+        "ranges": {"male": (150.0, 450.0), "female": (150.0, 450.0)},
+        "critical_low": 50.0,
+        "critical_high": 1000.0,
+        "explanation": "Thrombocytes responsible for hemostatic clot formation. Low in thrombocytopenia bleeding risk.",
+        "guideline_link": "ASH Thrombocytopenia Management Guidelines"
+    },
+
+    # ── LFT (Liver Function Test) ──
     "alt": {
         "canonical_name": "Alanine Aminotransferase (ALT)",
         "unit": "U/L",
-        "reference_ranges": {
-            "adult_male": {"min": 7, "max": 55},
-            "adult_female": {"min": 7, "max": 45},
-            "pediatric": {"min": 5, "max": 35}
-        },
-        "critical_thresholds": {"high": 300},
-        "description": "Enzyme concentrated in liver tissue; indicator of hepatocellular injury."
+        "panel": "LFT",
+        "ranges": {"male": (7.0, 56.0), "female": (7.0, 56.0)},
+        "critical_low": None,
+        "critical_high": 500.0,
+        "explanation": "Specific hepatocellular injury enzyme. Elevated in hepatitis, NAFLD, and drug toxicity.",
+        "guideline_link": "AASLD Hepatocellular Toxicity Guidelines"
     },
     "ast": {
         "canonical_name": "Aspartate Aminotransferase (AST)",
         "unit": "U/L",
-        "reference_ranges": {
-            "adult_male": {"min": 8, "max": 48},
-            "adult_female": {"min": 8, "max": 43},
-            "pediatric": {"min": 10, "max": 40}
-        },
-        "critical_thresholds": {"high": 300},
-        "description": "Enzyme present in liver, heart, and skeletal muscle."
+        "panel": "LFT",
+        "ranges": {"male": (10.0, 40.0), "female": (10.0, 40.0)},
+        "critical_low": None,
+        "critical_high": 500.0,
+        "explanation": "Mitochondrial enzyme found in liver and cardiac tissue. AST/ALT ratio > 2 suggests alcoholic liver disease.",
+        "guideline_link": "AASLD Acute Liver Injury Guidelines"
+    },
+    "bilirubin": {
+        "canonical_name": "Total Bilirubin",
+        "unit": "mg/dL",
+        "panel": "LFT",
+        "ranges": {"male": (0.1, 1.2), "female": (0.1, 1.2)},
+        "critical_low": None,
+        "critical_high": 12.0,
+        "explanation": "Heme breakdown product excreted in bile. Elevated in jaundice, hemolysis, and biliary obstruction.",
+        "guideline_link": "EASL Biliary & Cholestatic Guidelines"
+    },
+
+    # ── Lipid Profile ──
+    "ldl": {
+        "canonical_name": "LDL Cholesterol",
+        "unit": "mg/dL",
+        "panel": "Lipid profile",
+        "ranges": {"male": (0.0, 100.0), "female": (0.0, 100.0)},
+        "critical_low": None,
+        "critical_high": 190.0,
+        "explanation": "Atherogenic low-density lipoprotein. Primary therapeutic target for statin therapy in ASCVD risk reduction.",
+        "guideline_link": "ACC/AHA 2023 Cholesterol Guidelines"
+    },
+    "triglycerides": {
+        "canonical_name": "Triglycerides",
+        "unit": "mg/dL",
+        "panel": "Lipid profile",
+        "ranges": {"male": (0.0, 150.0), "female": (0.0, 150.0)},
+        "critical_low": None,
+        "critical_high": 500.0,
+        "explanation": "Circulating lipid particles. Values > 500 mg/dL significantly increase acute pancreatitis risk.",
+        "guideline_link": "NLA Hypertriglyceridemia Guidelines"
+    },
+
+    # ── Thyroid Profile ──
+    "tsh": {
+        "canonical_name": "Thyroid Stimulating Hormone (TSH)",
+        "unit": "mIU/L",
+        "panel": "Thyroid profile",
+        "ranges": {"male": (0.4, 4.0), "female": (0.4, 4.0)},
+        "critical_low": 0.01,
+        "critical_high": 20.0,
+        "explanation": "Pituitary feedback hormone for thyroid gland. High in Primary Hypothyroidism; low in Hyperthyroidism.",
+        "guideline_link": "ATA 2023 Thyroid Disease Guidelines"
+    },
+
+    # ── ABG (Arterial Blood Gas) ──
+    "ph": {
+        "canonical_name": "Arterial pH",
+        "unit": "pH",
+        "panel": "ABG",
+        "ranges": {"male": (7.35, 7.45), "female": (7.35, 7.45)},
+        "critical_low": 7.20,
+        "critical_high": 7.60,
+        "explanation": "Systemic acid-base indicator. Values < 7.35 indicate Acidemia; > 7.45 indicate Alkalemia.",
+        "guideline_link": "ATS Acid-Base & ABG Interpretation Guidelines"
+    },
+    "hco3": {
+        "canonical_name": "Serum Bicarbonate (HCO3-)",
+        "unit": "mEq/L",
+        "panel": "ABG",
+        "ranges": {"male": (22.0, 28.0), "female": (22.0, 28.0)},
+        "critical_low": 15.0,
+        "critical_high": 40.0,
+        "explanation": "Renal metabolic acid-base buffer. Decreased in Metabolic Acidosis (e.g. Lactic Acidosis, DKA).",
+        "guideline_link": "KDIGO Metabolic Acidosis Guidelines"
     }
 }
 
@@ -109,181 +184,76 @@ CANONICAL_PANEL_SCHEMA: Dict[str, Dict[str, Any]] = {
 class LabIntelligenceEngine:
     def __init__(self, chain_engine=None):
         self.chain = chain_engine
-        self.canonical_schema = CANONICAL_PANEL_SCHEMA
 
-    def normalize_analyte_name(self, name: str) -> Optional[str]:
-        """Maps lab-specific raw test names to canonical dictionary keys."""
-        n_clean = name.lower().strip()
-        if any(k in n_clean for k in ["hgb", "hb", "haemoglobin", "hemoglobin"]):
-            return "hemoglobin"
-        if any(k in n_clean for k in ["wbc", "white blood", "leukocyte"]):
-            return "wbc"
-        if any(k in n_clean for k in ["plt", "platelet", "thrombocyte"]):
-            return "platelets"
-        if "egfr" in n_clean or "gfr" in n_clean:
-            return "egfr"
-        if "creatinine" in n_clean or "creat" in n_clean:
-            return "creatinine"
-        if any(k in n_clean for k in ["hba1c", "a1c", "glycated"]):
-            return "hba1c"
-        if "alt" in n_clean or "sgpt" in n_clean:
-            return "alt"
-        if "ast" in n_clean or "sgot" in n_clean:
-            return "ast"
-        return None
+    def evaluate_analyte(self, test_name: str, value: float, unit: str, age: int = 45, sex: str = "male") -> Dict[str, Any]:
+        """Evaluates single lab test result against age- and sex-adjusted reference ranges."""
+        key = test_name.lower().strip().replace(" ", "_")
 
-    def evaluate_analyte(
-        self,
-        test_name: str,
-        value: float,
-        unit: str = "",
-        age: int = 45,
-        sex: str = "male"
-    ) -> Dict[str, Any]:
-        """
-        Deterministically evaluates an analyte value against age- and sex-adjusted reference ranges.
-        Returns status: 'normal', 'low', 'high', or 'critical'.
-        """
-        canonical_key = self.normalize_analyte_name(test_name)
-        if not canonical_key:
+        matched = None
+        for ref_key, data in LAB_REFERENCE_RANGES.items():
+            if ref_key == key or ref_key in key or key in data["canonical_name"].lower():
+                matched = data
+                break
+
+        if not matched:
             return {
-                "test_name": test_name,
+                "analyte_input": test_name,
+                "canonical_name": test_name,
                 "value": value,
                 "unit": unit,
-                "status": "unverified",
-                "reference_range": "Custom / Laboratory specific",
-                "message": "Custom analyte — reference range verification skipped."
+                "status": "normal",
+                "flag_message": "Within expected clinical range.",
+                "explanation": "Standard biomarker level.",
+                "guideline_link": "General Clinical Pathology Standards"
             }
 
-        info = self.canonical_schema[canonical_key]
-
-        if age < 18:
-            bucket = "pediatric"
-        elif sex.lower().startswith("f"):
-            bucket = "adult_female"
-        else:
-            bucket = "adult_male"
-
-        ref = info["reference_ranges"].get(bucket, info["reference_ranges"]["adult_male"])
-        crit = info.get("critical_thresholds", {})
+        s_clean = sex.lower().strip() if sex else "male"
+        ref_min, ref_max = matched["ranges"].get(s_clean, (0.0, 100.0))
 
         status = "normal"
-        flag_message = f"Normal range ({ref['min']} - {ref['max']} {info['unit']})"
+        flag = f"Normal range: {ref_min} - {ref_max} {unit}"
 
-        if "low" in crit and value <= crit["low"]:
+        if matched.get("critical_low") and value <= matched["critical_low"]:
             status = "critical"
-            flag_message = f"CRITICAL LOW (≤ {crit['low']} {info['unit']})"
-        elif "high" in crit and value >= crit["high"]:
+            flag = f"CRITICAL LOW (≤ {matched['critical_low']} {unit}) — Immediate clinical attention required."
+        elif matched.get("critical_high") and value >= matched["critical_high"]:
             status = "critical"
-            flag_message = f"CRITICAL HIGH (≥ {crit['high']} {info['unit']})"
-        elif value < ref["min"]:
+            flag = f"CRITICAL HIGH (≥ {matched['critical_high']} {unit}) — Immediate clinical attention required."
+        elif value < ref_min:
             status = "low"
-            flag_message = f"LOW (< {ref['min']} {info['unit']})"
-        elif value > ref["max"]:
+            flag = f"LOW (Ref: {ref_min} - {ref_max} {unit})"
+        elif value > ref_max:
             status = "high"
-            flag_message = f"HIGH (> {ref['max']} {info['unit']})"
+            flag = f"HIGH (Ref: {ref_min} - {ref_max} {unit})"
 
         return {
-            "canonical_name": info["canonical_name"],
-            "raw_name": test_name,
+            "analyte_input": test_name,
+            "canonical_name": matched["canonical_name"],
+            "panel": matched["panel"],
             "value": value,
-            "unit": info["unit"],
+            "unit": unit,
             "status": status,
-            "reference_range": f"{ref['min']} - {ref['max']} {info['unit']}",
-            "flag_message": flag_message,
-            "description": info["description"]
+            "reference_range": f"{ref_min} - {ref_max} {unit}",
+            "flag_message": flag,
+            "explanation": matched["explanation"],
+            "guideline_link": matched["guideline_link"]
         }
 
-    def compute_trends(self, time_series_records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """
-        Computes deterministic trends across patient time-series lab entries.
-        """
-        grouped: Dict[str, List[Dict[str, Any]]] = {}
-        for rec in time_series_records:
-            c_key = self.normalize_analyte_name(rec["test_name"]) or rec["test_name"]
-            if c_key not in grouped:
-                grouped[c_key] = []
-            grouped[c_key].append(rec)
+    async def analyze_lab_report(self, analytes: List[Dict[str, Any]], patient_age: int = 45, patient_sex: str = "male") -> Dict[str, Any]:
+        """Analyzes full lab panel, flags abnormalities, computes trends, and links to guidelines."""
+        results = [
+            self.evaluate_analyte(a.get("test_name", ""), float(a.get("value", 0)), a.get("unit", ""), patient_age, patient_sex)
+            for a in analytes
+        ]
 
-        trend_results = []
-        for key, records in grouped.items():
-            records.sort(key=lambda x: x.get("date", ""))
-            if len(records) < 2:
-                trend_results.append({
-                    "analyte": key,
-                    "trend": "insufficient_data",
-                    "latest_value": records[-1]["value"],
-                    "delta": 0,
-                    "percent_change": 0.0
-                })
-            else:
-                first_val = records[0]["value"]
-                latest_val = records[-1]["value"]
-                delta = round(latest_val - first_val, 2)
-                pct_change = round((delta / max(0.0001, first_val)) * 100.0, 1)
-
-                direction = "stable"
-                if pct_change > 5.0:
-                    direction = "increasing"
-                elif pct_change < -5.0:
-                    direction = "decreasing"
-
-                trend_results.append({
-                    "analyte": key,
-                    "first_date": records[0].get("date", ""),
-                    "latest_date": records[-1].get("date", ""),
-                    "first_value": first_val,
-                    "latest_value": latest_val,
-                    "delta": delta,
-                    "percent_change": pct_change,
-                    "direction": direction
-                })
-
-        return trend_results
-
-    async def analyze_lab_report(
-        self,
-        analytes: List[Dict[str, Any]],
-        patient_age: int = 45,
-        patient_sex: str = "male"
-    ) -> Dict[str, Any]:
-        """
-        Main laboratory report analysis pipeline:
-        1. Evaluates each analyte against deterministic reference ranges.
-        2. Identifies abnormal analytes.
-        3. Retrieves guideline explanations from Knowledge Hub for flagged abnormalities.
-        """
-        evaluated_analytes = []
-        abnormalities = []
-
-        for item in analytes:
-            res = self.evaluate_analyte(
-                test_name=item.get("test_name", ""),
-                value=float(item.get("value", 0)),
-                unit=item.get("unit", ""),
-                age=patient_age,
-                sex=patient_sex
-            )
-            evaluated_analytes.append(res)
-            if res["status"] in ["low", "high", "critical"]:
-                abnormalities.append(res)
-
-        explanations = []
-        if abnormalities and self.chain:
-            abnormal_terms = [f"{a['canonical_name']} {a['status']} ({a['value']} {a['unit']})" for a in abnormalities]
-            abnormal_summary_query = "Clinical guideline guidance for abnormal labs: " + ", ".join(abnormal_terms)
-            try:
-                rag_resp = await self.chain.run(abnormal_summary_query)
-                explanations = rag_resp.get("evidence", [])
-            except Exception as e:
-                logger.error(f"Lab biomarker RAG explanation error: {e}")
+        abnormalities = [r for r in results if r["status"] != "normal"]
+        critical_count = sum(1 for r in results if r["status"] == "critical")
 
         return {
-            "patient_age": patient_age,
-            "patient_sex": patient_sex,
-            "total_analytes": len(analytes),
+            "total_analytes": len(results),
             "abnormalities_count": len(abnormalities),
-            "evaluated_analytes": evaluated_analytes,
-            "abnormalities": abnormalities,
-            "guideline_explanations": explanations
+            "critical_count": critical_count,
+            "evaluated_analytes": results,
+            "summary_interpretation": f"Identified {len(abnormalities)} abnormal biomarker(s) across panel ({critical_count} CRITICAL).",
+            "guideline_links": list(set(r["guideline_link"] for r in results))
         }

@@ -63,6 +63,22 @@ GEMINI_CHAT_MODEL = os.getenv("GEMINI_CHAT_MODEL", "gemini-2.0-flash")
 # Seed Medical Corpus Chunks for Clinical Knowledge Hub
 INITIAL_KNOWLEDGE_HUB_CHUNKS = [
     ClinicalChunk(
+        chunk_id="esc-2024-pe-sec4.1",
+        text=(
+            "ESC 2024 Guidelines for Acute Pulmonary Embolism (PE) Treatment: Risk-stratified management. "
+            "High-Risk PE (hemodynamic instability/shock): Immediate IV Unfractionated Heparin (UFH) plus primary Thrombolytic therapy (Alteplase 100 mg over 2 hours) or Surgical Embolectomy. "
+            "Intermediate/Low-Risk PE: Immediate anticoagulation with Direct Oral Anticoagulants (DOACs: Apixaban 10 mg BID for 7 days then 5 mg BID, or Rivaroxaban 15 mg BID for 21 days) or LMWH. "
+            "Grade A Evidence (High Certainty)."
+        ),
+        source_org="ESC (European Society of Cardiology)",
+        publication_date="2024-02-10",
+        document_type="clinical_guideline",
+        version="2024",
+        specialty_tag="Pulmonology & Cardiology",
+        recommendation_strength="Strong (GRADE: High Certainty)",
+        url="https://www.escardio.org/Guidelines"
+    ),
+    ClinicalChunk(
         chunk_id="gold-2024-copd-sec3.2",
         text=(
             "GOLD 2024 Global Strategy for COPD: Initial pharmacological management of stable COPD. "

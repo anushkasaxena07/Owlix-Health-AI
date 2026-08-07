@@ -264,49 +264,49 @@
     /* ---------- PREMIUM CLINICAL ADVISORY CARD ---------- */
     .important-note-card {
       width: 100%;
-      background: linear-gradient(135deg, rgba(15, 40, 42, 0.85), rgba(8, 22, 24, 0.95));
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(8, 14, 28, 0.98));
       border: 1px solid rgba(45, 212, 191, 0.35);
       border-radius: var(--radius-lg);
-      padding: 1.25rem 1.6rem;
+      padding: 1rem 1.4rem;
       display: flex;
       align-items: center;
-      gap: 16px;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      gap: 14px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       transition: all 0.25s ease;
       backdrop-filter: blur(12px);
     }
     .important-note-card:hover {
       border-color: rgba(45, 212, 191, 0.6);
       transform: translateY(-2px);
-      box-shadow: 0 12px 36px rgba(45, 212, 191, 0.15);
+      box-shadow: 0 10px 30px rgba(45, 212, 191, 0.15);
     }
 
     .important-note-icon-wrap {
-      width: 44px; height: 44px;
+      width: 38px; height: 38px;
       background: rgba(45, 212, 191, 0.12);
       border: 1px solid rgba(45, 212, 191, 0.4);
-      border-radius: 12px;
+      border-radius: 10px;
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0; color: #2dd4bf;
-      box-shadow: 0 0 16px rgba(45, 212, 191, 0.2);
+      box-shadow: 0 0 14px rgba(45, 212, 191, 0.2);
     }
 
-    .important-note-content { display: flex; flex-direction: column; gap: 4px; }
+    .important-note-content { display: flex; flex-direction: column; gap: 3px; }
 
     .important-note-title {
       color: #2dd4bf;
       font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      display: flex; align-items: center; gap: 8px;
+      display: flex; align-items: center; gap: 6px;
     }
 
     .important-note-body {
-      color: #cbd5e1;
+      color: #e2e8f0;
       font-size: 0.88rem;
-      line-height: 1.5;
+      line-height: 1.4;
       font-family: 'IBM Plex Sans', sans-serif;
       font-weight: 400;
     }
@@ -483,15 +483,15 @@
     <!-- PREMIUM CLINICAL ADVISORY CARD -->
     <div class="important-note-card">
       <div class="important-note-icon-wrap">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
           <path d="M12 8v4"/>
           <path d="M12 16h.01"/>
         </svg>
       </div>
       <div class="important-note-content">
-        <div class="important-note-title">Clinical Decision Support Advisory</div>
-        <div class="important-note-body">Owlix Health AI is designed strictly for evidence-based decision support. Always verify guidelines, drug dosages, and patient findings against primary clinical sources before taking medical action.</div>
+        <div class="important-note-title">Advisory</div>
+        <div class="important-note-body">Clinical decision support only. Verify against primary sources before acting.</div>
       </div>
     </div>
   </main>

@@ -226,6 +226,7 @@ async def query_endpoint(req: QueryRequest):
         logger.info(f"Received clinical query: '{req.query}' | session: {req.session_id}")
         result = await owlix.run(req.query, req.session_id)
         result["tts_available"] = True
+        logger.info(f"FINAL API RESPONSE RETURNED TO FRONTEND:\n{json.dumps(result, default=str)}")
         return result
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))

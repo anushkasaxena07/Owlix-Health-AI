@@ -222,6 +222,15 @@
       padding: 8px 16px; border-radius: 20px; cursor: pointer; transition: all 0.15s;
     }
     .btn-read-aloud:hover { background: var(--teal); color: #000; }
+    .btn-read-aloud.speaking {
+      background: var(--red-tint); border-color: var(--red-flag); color: var(--red-flag);
+      animation: pulseRead 1.2s infinite;
+    }
+    @keyframes pulseRead {
+      0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.4); }
+      70% { box-shadow: 0 0 0 8px rgba(244, 63, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+    }
 
     .section-list { display: flex; flex-direction: column; }
     .section-block {
@@ -381,7 +390,7 @@
           <div class="response-header-title">Consult Note</div>
           <div class="response-header-meta" id="resp-timestamp">—</div>
         </div>
-        <button class="btn-read-aloud" onclick="speakText(document.getElementById('resp-management').innerText)">🔊 READ ALOUD</button>
+        <button id="read-aloud-btn" class="btn-read-aloud" onclick="toggleSpeech()">🔊 READ ALOUD</button>
       </div>
 
       <div class="section-list">
@@ -559,10 +568,55 @@
       recognition.start();
     }
 
-    function speakText(text) {
-      if (!('speechSynthesis' in window)) return;
+    let isSpeaking = false;
+
+    function toggleSpeech() {
+      if (!('speechSynthesis' in window)) return alert("Speech Synthesis not supported in this browser.");
+
+      const btn = document.getElementById('read-aloud-btn');
+
+      if (isSpeaking || window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        isSpeaking = false;
+        if (btn) {
+          btn.innerText = "🔊 READ ALOUD";
+          btn.classList.remove('speaking');
+        }
+        return;
+      }
+
+      const def = document.getElementById('resp-definition').innerText || "";
+      const mgmt = document.getElementById('resp-management').innerText || "";
+      const textToRead = `Clinical Consult Note. Definition: ${def}. Management Protocol: ${mgmt}`;
+
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
+      const utterance = new SpeechSynthesisUtterance(textToRead);
+      utterance.rate = 0.95;
+
+      utterance.onstart = () => {
+        isSpeaking = true;
+        if (btn) {
+          btn.innerText = "⏹️ STOP READING";
+          btn.classList.add('speaking');
+        }
+      };
+
+      utterance.onend = () => {
+        isSpeaking = false;
+        if (btn) {
+          btn.innerText = "🔊 READ ALOUD";
+          btn.classList.remove('speaking');
+        }
+      };
+
+      utterance.onerror = () => {
+        isSpeaking = false;
+        if (btn) {
+          btn.innerText = "🔊 READ ALOUD";
+          btn.classList.remove('speaking');
+        }
+      };
+
       window.speechSynthesis.speak(utterance);
     }
 

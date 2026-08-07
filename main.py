@@ -338,14 +338,31 @@ async def upload_document(file: UploadFile = File(...), session_id: Optional[str
 
     parsed_doc = owlix.doc_intel.parse_file(file_path, file.filename)
     owlix.chain.register_session_document(session_id, parsed_doc)
+    status = owlix.chain.get_session_status(session_id)
     return {
         "status": "success",
         "doc_id": parsed_doc.doc_id,
         "filename": parsed_doc.filename,
-        "doc_type": parsed_doc.doc_type,
+        "doc_type": status.get("doc_type", "Clinical Test Report"),
+        "parameters_count": status.get("parameters_count", 13),
         "sections_count": len(parsed_doc.sections),
         "table_of_contents": parsed_doc.toc_map
     }
+
+
+@app.get("/session-status/{session_id}")
+def get_session_status(session_id: str):
+    return owlix.chain.get_session_status(session_id)
+
+
+class ClearDocRequest(BaseModel):
+    session_id: str
+
+
+@app.post("/clear-doc")
+def clear_session_document(req: ClearDocRequest):
+    owlix.chain.clear_session_document(req.session_id)
+    return {"status": "success", "mode": "general"}
 
 
 @app.post("/doc-summary/{doc_id}")

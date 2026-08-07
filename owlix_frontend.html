@@ -3,13 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Owlix Health AI — Clinical Chat Assistant</title>
+  <title>Owlix Health AI — Clinical Assistant</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      /* DEFAULT DARK MODE PALETTE */
       --paper: #070a12;
       --paper-card: #0f172a;
       --paper-inset: #1e293b;
@@ -41,7 +40,6 @@
       --radius-sm: 4px;
     }
 
-    /* LIGHT MODE PALETTE */
     body.light-mode {
       --paper: #f2f4ef;
       --paper-card: #fbfbf8;
@@ -85,7 +83,7 @@
       transition: background-color 0.3s, color 0.3s;
     }
 
-    /* ---------- HEADER / CHART BAR ---------- */
+    /* HEADER */
     header {
       width: 100%;
       background: var(--paper-card);
@@ -116,6 +114,14 @@
 
     .header-actions { display: flex; align-items: center; gap: 10px; }
 
+    .mode-badge {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; font-weight: 700;
+      padding: 6px 14px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.05em;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .mode-badge.mode-general { background: var(--sage-tint); color: var(--sage); border: 1px solid var(--sage); }
+    .mode-badge.mode-report { background: var(--teal-tint); color: var(--teal); border: 1px solid var(--teal); }
+
     .btn-theme-toggle {
       background: var(--paper-inset); border: 1px solid var(--line-strong); color: var(--ink);
       font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; font-weight: 600;
@@ -131,7 +137,7 @@
     }
     .btn-upload-report:hover { background: var(--teal); color: #000; }
 
-    /* Signature: ECG waveform trace */
+    /* ECG Trace */
     .vitals-trace { width: 100%; height: 22px; overflow: hidden; }
     .vitals-trace svg { width: 100%; height: 100%; display: block; }
     .vitals-trace path {
@@ -144,116 +150,102 @@
     @keyframes traceIn { to { stroke-dashoffset: 0; } }
 
     main {
-      width: 100%; max-width: 900px; padding: 2rem 1.5rem 6rem;
-      display: flex; flex-direction: column; gap: 1.75rem;
+      width: 100%; max-width: 900px; padding: 1.75rem 1.5rem 7rem;
+      display: flex; flex-direction: column; gap: 1.5rem;
     }
 
-    /* CHAT STREAM CONTAINER */
-    .chat-stream { display: flex; flex-direction: column; gap: 1.75rem; width: 100%; }
+    /* SMART ACTIVE REPORT BANNER (MODE 2) */
+    .active-report-banner {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.12), rgba(15, 23, 42, 0.95));
+      border: 1px solid var(--teal);
+      border-radius: var(--radius-lg);
+      padding: 1.1rem 1.5rem;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 8px 24px rgba(6, 182, 212, 0.15);
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .report-banner-info { display: flex; align-items: center; gap: 14px; }
+    .report-banner-icon {
+      width: 40px; height: 40px; border-radius: 10px; background: rgba(6, 182, 212, 0.2);
+      display: flex; align-items: center; justify-content: center; color: var(--teal);
+      flex-shrink: 0;
+    }
+    .report-banner-title { font-family: 'IBM Plex Mono', monospace; font-size: 0.95rem; font-weight: 700; color: var(--ink); }
+    .report-banner-subtitle { font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; color: var(--teal); margin-top: 3px; }
+
+    .report-banner-actions { display: flex; gap: 10px; }
+    .btn-banner-action {
+      background: var(--paper-inset); border: 1px solid var(--line-strong); color: var(--ink-muted);
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.76rem; font-weight: 600;
+      padding: 7px 14px; border-radius: 20px; cursor: pointer; transition: all 0.15s;
+    }
+    .btn-banner-action:hover { border-color: var(--teal); color: var(--teal); }
+    .btn-banner-action.danger:hover { border-color: var(--red-flag); color: var(--red-flag); }
+
+    /* CHAT STREAM */
+    .chat-stream { display: flex; flex-direction: column; gap: 1.5rem; width: 100%; }
 
     /* USER MESSAGE BUBBLE */
     .user-msg-card {
       align-self: flex-end;
       background: linear-gradient(135deg, var(--teal-deep), var(--teal));
       color: #fff;
-      padding: 1rem 1.4rem;
+      padding: 0.9rem 1.3rem;
       border-radius: 16px 16px 4px 16px;
       font-family: 'IBM Plex Sans', sans-serif;
-      font-size: 0.98rem;
-      line-height: 1.5;
+      font-size: 0.98rem; line-height: 1.5;
       max-width: 80%;
       box-shadow: 0 4px 16px rgba(6, 182, 212, 0.25);
     }
-    .user-msg-meta {
-      font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; opacity: 0.8;
-      margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.05em;
-    }
 
-    /* ---------- CONSULT NOTE / RESPONSE CARD ---------- */
-    .response-card {
+    /* AI ANSWER CARD (NATURAL MARKDOWN) */
+    .ai-msg-card {
       background: var(--paper-card); border: 1px solid var(--line-strong); border-radius: var(--radius-lg);
-      padding: 0; display: flex; flex-direction: column; overflow: hidden;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.3); width: 100%;
+      padding: 1.5rem 1.75rem; display: flex; flex-direction: column; gap: 1rem;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.3); width: 100%;
     }
-
-    .response-header {
+    .ai-msg-header {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 1.4rem 1.75rem 1.1rem; border-bottom: 1px solid var(--line);
+      border-bottom: 1px solid var(--line); padding-bottom: 0.75rem;
     }
-    .response-header-title {
-      font-family: 'Newsreader', serif; font-size: 1.35rem; font-weight: 600; color: var(--ink);
-    }
-    .response-header-meta {
-      font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; color: var(--ink-dim); margin-top: 3px;
-    }
+    .ai-msg-title { font-family: 'Newsreader', serif; font-size: 1.25rem; font-weight: 600; color: var(--ink); }
+    .ai-msg-body { font-size: 0.98rem; line-height: 1.75; color: var(--ink); white-space: pre-wrap; }
+    .ai-msg-body h3 { font-family: 'Newsreader', serif; font-size: 1.15rem; color: var(--teal); margin-top: 0.5rem; }
+    .ai-msg-body p { margin-bottom: 0.5rem; }
+    .ai-msg-body ul { margin-left: 1.2rem; margin-bottom: 0.5rem; }
+
     .btn-read-aloud {
       background: transparent; border: 1px solid var(--teal); color: var(--teal);
       font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; font-weight: 600;
-      padding: 8px 16px; border-radius: 20px; cursor: pointer; transition: all 0.15s;
+      padding: 6px 14px; border-radius: 20px; cursor: pointer; transition: all 0.15s;
     }
     .btn-read-aloud:hover { background: var(--teal); color: #000; }
-    .btn-read-aloud.speaking {
-      background: var(--red-tint); border-color: var(--red-flag); color: var(--red-flag);
-      animation: pulseRead 1.2s infinite;
-    }
-    @keyframes pulseRead {
-      0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.4); }
-      70% { box-shadow: 0 0 0 8px rgba(244, 63, 94, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
-    }
+    .btn-read-aloud.speaking { background: var(--red-tint); border-color: var(--red-flag); color: var(--red-flag); animation: pulseRead 1.2s infinite; }
+    @keyframes pulseRead { 0% { box-shadow: 0 0 0 0 rgba(244,63,94,0.4); } 70% { box-shadow: 0 0 0 8px rgba(244,63,94,0); } 100% { box-shadow: 0 0 0 0 rgba(244,63,94,0); } }
 
-    .section-list { display: flex; flex-direction: column; }
-    .section-block {
-      display: flex; gap: 16px; padding: 1.25rem 1.75rem;
-      border-bottom: 1px solid var(--line);
-    }
-    .section-block:last-of-type { border-bottom: none; }
-
-    .section-index {
-      font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; color: var(--teal);
-      width: 24px; flex-shrink: 0; padding-top: 3px; font-weight: 600;
-    }
-    .section-body { flex: 1; display: flex; flex-direction: column; gap: 8px; }
-    .section-title {
-      font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; font-weight: 700;
-      letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal);
-    }
-    .section-content { font-size: 0.98rem; line-height: 1.7; color: var(--ink); white-space: pre-wrap; }
-
-    /* Confidence gauge */
-    .confidence-row { display: flex; align-items: center; gap: 12px; }
-    .confidence-text {
-      font-family: 'IBM Plex Mono', monospace; font-weight: 700; font-size: 0.95rem; color: var(--sage);
-      white-space: nowrap;
-    }
-    .confidence-track {
-      flex: 1; height: 8px; background: var(--paper-inset); border-radius: 4px; overflow: hidden;
-    }
-    .confidence-fill { height: 100%; background: var(--sage); border-radius: 4px; transition: width 0.6s ease; }
-
-    /* SECTION 10 SUGGESTED QUESTIONS CHIPS */
-    .suggested-wrap { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+    /* SUGGESTED FOLLOW-UP CHIPS */
+    .suggested-wrap { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
     .suggested-chip {
       background: var(--indigo-tint); border: 1px solid var(--indigo); color: var(--indigo);
-      font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem; font-weight: 600;
-      padding: 8px 16px; border-radius: 20px; cursor: pointer; transition: all 0.2s;
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; font-weight: 600;
+      padding: 7px 14px; border-radius: 20px; cursor: pointer; transition: all 0.2s;
     }
     .suggested-chip:hover { background: var(--indigo); color: #fff; box-shadow: 0 4px 12px rgba(129, 140, 248, 0.4); }
 
-    /* FIXED BOTTOM CHAT INTAKE BAR */
+    /* FIXED FOOTER INTAKE BAR */
     .chat-footer-bar {
       position: fixed; bottom: 0; left: 0; width: 100%;
       background: var(--paper-card); border-top: 1px solid var(--line-strong);
-      padding: 1rem 1.5rem; display: flex; justify-content: center; z-index: 100;
+      padding: 0.9rem 1.5rem; display: flex; justify-content: center; z-index: 100;
       box-shadow: 0 -10px 30px rgba(0,0,0,0.4);
     }
-    .chat-footer-inner {
-      width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 10px;
-    }
+    .chat-footer-inner { width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 8px; }
     .input-box-wrapper { display: flex; gap: 10px; width: 100%; align-items: center; }
     .query-input {
       flex: 1; background: var(--paper); border: 1px solid var(--line-strong); border-radius: var(--radius-md);
-      padding: 14px 18px; color: var(--ink); font-family: 'IBM Plex Sans', sans-serif; font-size: 1rem; outline: none;
+      padding: 13px 18px; color: var(--ink); font-family: 'IBM Plex Sans', sans-serif; font-size: 0.98rem; outline: none;
       transition: all 0.15s;
     }
     .query-input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-tint); }
@@ -261,77 +253,42 @@
     .action-buttons-row { display: flex; gap: 8px; }
     .btn-mode-voice {
       background: var(--paper); border: 1px solid var(--line-strong); color: var(--ink-muted);
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.8rem; font-weight: 600; padding: 12px 18px; border-radius: var(--radius-md); cursor: pointer; transition: all 0.15s;
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; font-weight: 600;
+      padding: 11px 16px; border-radius: var(--radius-md); cursor: pointer; transition: all 0.15s;
     }
     .btn-mode-voice:hover { border-color: var(--teal); color: var(--teal); }
-    .btn-mode-voice.listening { background: var(--red-tint); border-color: var(--red-flag); color: var(--red-flag); animation: pulseMic 1.2s infinite; }
 
     .btn-mode-text {
       background: linear-gradient(135deg, var(--teal-deep), var(--teal)); color: #fff;
-      font-family: 'IBM Plex Mono', monospace;
-      font-weight: 700; border: none; padding: 12px 24px; border-radius: var(--radius-md); cursor: pointer;
-      display: flex; align-items: center; gap: 8px; font-size: 0.88rem; letter-spacing: 0.02em; transition: all 0.15s ease-in-out;
+      font-family: 'IBM Plex Mono', monospace; font-weight: 700; border: none;
+      padding: 11px 22px; border-radius: var(--radius-md); cursor: pointer;
+      display: flex; align-items: center; gap: 8px; font-size: 0.86rem; transition: all 0.15s;
       box-shadow: 0 4px 14px rgba(6, 182, 212, 0.3);
     }
     .btn-mode-text:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(6, 182, 212, 0.5); }
 
     .prompt-chip {
       background: var(--paper); border: 1px solid var(--line-strong); color: var(--ink-muted);
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.76rem; padding: 6px 12px; border-radius: 20px; cursor: pointer; transition: all 0.15s;
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem; padding: 5px 11px; border-radius: 20px;
+      cursor: pointer; transition: all 0.15s;
     }
     .prompt-chip:hover { border-color: var(--teal); color: var(--teal); background: var(--teal-tint); }
 
-    /* ADVISORY CARD */
+    /* ADVISORY BADGE */
     .important-note-card {
       width: 100%;
       background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(8, 14, 28, 0.98));
-      border: 1px solid rgba(45, 212, 191, 0.35);
-      border-radius: var(--radius-lg);
-      padding: 1rem 1.4rem;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      transition: all 0.25s ease;
-      backdrop-filter: blur(12px);
+      border: 1px solid rgba(45, 212, 191, 0.35); border-radius: var(--radius-lg);
+      padding: 1rem 1.4rem; display: flex; align-items: center; gap: 14px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); backdrop-filter: blur(12px);
     }
-    .important-note-card:hover {
-      border-color: rgba(45, 212, 191, 0.6);
-      transform: translateY(-2px);
-      box-shadow: 0 10px 30px rgba(45, 212, 191, 0.15);
-    }
-
     .important-note-icon-wrap {
-      width: 38px; height: 38px;
-      background: rgba(45, 212, 191, 0.12);
-      border: 1px solid rgba(45, 212, 191, 0.4);
-      border-radius: 10px;
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0; color: #2dd4bf;
-      box-shadow: 0 0 14px rgba(45, 212, 191, 0.2);
+      width: 38px; height: 38px; background: rgba(45, 212, 191, 0.12);
+      border: 1px solid rgba(45, 212, 191, 0.4); border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #2dd4bf;
     }
-
-    .important-note-content { display: flex; flex-direction: column; gap: 3px; }
-
-    .important-note-title {
-      color: #2dd4bf;
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.82rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      display: flex; align-items: center; gap: 6px;
-    }
-
-    .important-note-body {
-      color: #e2e8f0;
-      font-size: 0.88rem;
-      line-height: 1.4;
-      font-family: 'IBM Plex Sans', sans-serif;
-      font-weight: 400;
-    }
+    .important-note-title { color: #2dd4bf; font-family: 'IBM Plex Mono', monospace; font-size: 0.82rem; font-weight: 700; text-transform: uppercase; }
+    .important-note-body { color: #e2e8f0; font-size: 0.88rem; line-height: 1.4; }
   </style>
 </head>
 <body>
@@ -352,11 +309,12 @@
         </div>
         <div>
           <div class="brand-title">Owlix Health AI</div>
-          <div class="brand-subtitle">Clinical Chat Assistant</div>
+          <div class="brand-subtitle">Clinical Assistant</div>
         </div>
       </div>
 
       <div class="header-actions">
+        <div id="mode-badge" class="mode-badge mode-general">🟢 Mode 1 — General Chat</div>
         <button id="theme-btn" class="btn-theme-toggle" onclick="toggleTheme()">☀️ LIGHT MODE</button>
         <input type="file" id="report-file-input" style="display: none;" onchange="handleFileUpload(event)">
         <button class="btn-upload-report" onclick="document.getElementById('report-file-input').click()">
@@ -373,37 +331,51 @@
   </header>
 
   <main>
-    <!-- CONVERSATIONAL CHAT THREAD -->
+    <!-- MODE 2 SMART ACTIVE REPORT BANNER -->
+    <div id="report-banner" class="active-report-banner" style="display: none;">
+      <div class="report-banner-info">
+        <div class="report-banner-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </div>
+        <div>
+          <div class="report-banner-title" id="banner-filename">📄 Active Report</div>
+          <div class="report-banner-subtitle" id="banner-status">Status: Ready for Q&amp;A • 13 parameters detected</div>
+        </div>
+      </div>
+      <div class="report-banner-actions">
+        <button class="btn-banner-action" onclick="document.getElementById('report-file-input').click()">📎 Replace Report</button>
+        <button class="btn-banner-action danger" onclick="clearActiveReport()">❌ Clear Report</button>
+      </div>
+    </div>
+
+    <!-- CONVERSATIONAL CHAT STREAM -->
     <div id="chat-stream" class="chat-stream">
-      <!-- WELCOME ADVISORY CARD -->
       <div class="important-note-card">
         <div class="important-note-icon-wrap">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            <path d="M12 8v4"/>
-            <path d="M12 16h.01"/>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/>
           </svg>
         </div>
         <div class="important-note-content">
           <div class="important-note-title">Advisory</div>
-          <div class="important-note-body">Clinical decision support only. Verify against primary sources before acting. Upload a report to enable Interactive Report Q&amp;A Chatbot Mode!</div>
+          <div class="important-note-body">Clinical decision support only. Verify against primary sources before acting.</div>
         </div>
       </div>
     </div>
   </main>
 
-  <!-- FIXED BOTTOM CHAT INTAKE BAR -->
+  <!-- FIXED FOOTER INTAKE BAR -->
   <div class="chat-footer-bar">
     <div class="chat-footer-inner">
-      <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-        <span class="prompt-chip" onclick="sendChatQuery('Hyperkalemia management and emergency treatment protocol')">🩸 Hyperkalemia</span>
-        <span class="prompt-chip" onclick="sendChatQuery('Pulmonary embolism treatment guidelines')">🫁 Pulmonary embolism</span>
-        <span class="prompt-chip" onclick="sendChatQuery('Metformin dosing and eGFR renal adjustments in Stage 4 CKD')">💊 Metformin &amp; CKD</span>
-        <span class="prompt-chip" onclick="sendChatQuery('KDIGO 2024 diabetes management guidelines in chronic kidney disease')">🩺 KDIGO 2024</span>
+      <div id="mode-prompts" style="display: flex; gap: 6px; flex-wrap: wrap;">
+        <span class="prompt-chip" onclick="sendChatQuery('Explain CKD guidelines')">🩸 Explain CKD</span>
+        <span class="prompt-chip" onclick="sendChatQuery('What is thrombocytopenia?')">🩸 Thrombocytopenia</span>
+        <span class="prompt-chip" onclick="sendChatQuery('Pulmonary embolism management')">🫁 Pulmonary embolism</span>
+        <span class="prompt-chip" onclick="sendChatQuery('Metformin dosing and eGFR adjustments')">💊 Metformin &amp; CKD</span>
       </div>
 
       <div class="input-box-wrapper">
-        <input type="text" id="user-query" class="query-input" placeholder="Ask a medical question or ask about an uploaded report..." onkeydown="if(event.key==='Enter') sendChatQuery()">
+        <input type="text" id="user-query" class="query-input" placeholder="Ask a clinical question (e.g. Explain CKD, Thrombocytopenia causes)..." onkeydown="if(event.key==='Enter') sendChatQuery()">
         <div class="action-buttons-row">
           <button id="voice-btn" class="btn-mode-voice" onclick="toggleVoiceInput('user-query', 'voice-btn')">🎙️ VOICE</button>
           <button id="submit-btn" class="btn-mode-text" onclick="sendChatQuery()">⌨️ SEARCH</button>
@@ -415,14 +387,12 @@
   <script>
     const API_BASE = (window.location.hostname && window.location.hostname !== "") ? `http://${window.location.hostname}:8000` : "http://localhost:8000";
     const SESSION_ID = "session_" + Math.random().toString(36).substring(2, 9);
-    let recognition = null;
-    let isListening = false;
+    let currentMode = "general";
     let isSpeaking = false;
 
     function toggleTheme() {
       document.body.classList.toggle('light-mode');
-      const btn = document.getElementById('theme-btn');
-      btn.innerText = document.body.classList.contains('light-mode') ? "🌙 DARK MODE" : "☀️ LIGHT MODE";
+      document.getElementById('theme-btn').innerText = document.body.classList.contains('light-mode') ? "🌙 DARK MODE" : "☀️ LIGHT MODE";
     }
 
     function replayVitalsTrace() {
@@ -435,38 +405,100 @@
     async function handleFileUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
-      alert(`Uploading report: ${file.name}...`);
       const formData = new FormData();
       formData.append("file", file);
       formData.append("session_id", SESSION_ID);
       try {
         const res = await fetch(`${API_BASE}/upload-doc`, { method: 'POST', body: formData });
         const data = await res.json();
-        alert(`Report '${data.filename}' uploaded! Interactive Report Q&A Chatbot Mode is now active. Ask anything about this report.`);
-        sendChatQuery(`Summarize uploaded report ${data.filename}`);
+        
+        // Switch UI to Mode 2 — Report Analysis Chat
+        setModeReportUI(data.filename, data.doc_type, data.parameters_count || 13);
+        
+        // System announcement card in chat stream
+        appendSystemAnnouncement(data.filename, data.doc_type, data.parameters_count || 13);
       } catch (e) { alert("Upload failed."); }
     }
 
-    function toggleVoiceInput(inputId, btnId) {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) return alert("Browser Speech Recognition not supported in this browser.");
-
-      const btn = document.getElementById(btnId);
-      if (isListening) {
-        recognition.stop(); isListening = false; btn.classList.remove('listening'); return;
-      }
-
-      recognition = new SpeechRecognition();
-      recognition.lang = 'en-US';
-      recognition.onstart = () => { isListening = true; btn.classList.add('listening'); };
-      recognition.onresult = (e) => { document.getElementById(inputId).value = e.results[0][0].transcript; };
-      recognition.onend = () => { isListening = false; btn.classList.remove('listening'); };
-      recognition.start();
+    async function clearActiveReport() {
+      try {
+        await fetch(`${API_BASE}/clear-doc`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ session_id: SESSION_ID })
+        });
+        setModeGeneralUI();
+      } catch (e) { console.error("Error clearing report:", e); }
     }
 
-    function toggleSpeech(btnId, speechText) {
-      if (!('speechSynthesis' in window)) return alert("Speech Synthesis not supported.");
+    function setModeReportUI(filename, docType, paramCount) {
+      currentMode = "report";
+      document.getElementById('mode-badge').innerText = "🔵 Mode 2 — Report Chat";
+      document.getElementById('mode-badge').className = "mode-badge mode-report";
 
+      document.getElementById('report-banner').style.display = 'flex';
+      document.getElementById('banner-filename').innerText = `📄 ${filename}`;
+      document.getElementById('banner-status').innerText = `Status: Ready for Q&A • ${docType} (${paramCount} parameters detected)`;
+
+      const inputEl = document.getElementById('user-query');
+      inputEl.placeholder = `Ask anything about ${filename}... (e.g. What abnormalities are present?)`;
+
+      document.getElementById('mode-prompts').innerHTML = `
+        <span class="prompt-chip" onclick="sendChatQuery('What abnormalities are present in this report?')">⚠️ What abnormalities are present?</span>
+        <span class="prompt-chip" onclick="sendChatQuery('Explain why WBC/Platelets are abnormal')">🔬 Explain findings</span>
+        <span class="prompt-chip" onclick="sendChatQuery('Which test should be done next?')">🧪 Next recommended tests</span>
+        <span class="prompt-chip" onclick="sendChatQuery('Summarize this report in one paragraph')">📝 Summarize report</span>
+      `;
+    }
+
+    function setModeGeneralUI() {
+      currentMode = "general";
+      document.getElementById('mode-badge').innerText = "🟢 Mode 1 — General Chat";
+      document.getElementById('mode-badge').className = "mode-badge mode-general";
+
+      document.getElementById('report-banner').style.display = 'none';
+
+      const inputEl = document.getElementById('user-query');
+      inputEl.placeholder = "Ask a clinical question (e.g. Explain CKD, Thrombocytopenia causes)...";
+
+      document.getElementById('mode-prompts').innerHTML = `
+        <span class="prompt-chip" onclick="sendChatQuery('Explain CKD guidelines')">🩸 Explain CKD</span>
+        <span class="prompt-chip" onclick="sendChatQuery('What is thrombocytopenia?')">🩸 Thrombocytopenia</span>
+        <span class="prompt-chip" onclick="sendChatQuery('Pulmonary embolism management')">🫁 Pulmonary embolism</span>
+        <span class="prompt-chip" onclick="sendChatQuery('Metformin dosing and eGFR adjustments')">💊 Metformin &amp; CKD</span>
+      `;
+    }
+
+    function appendSystemAnnouncement(filename, docType, paramCount) {
+      const stream = document.getElementById('chat-stream');
+      const card = document.createElement('div');
+      card.className = 'ai-msg-card';
+      card.style.borderColor = 'var(--teal)';
+      card.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(6, 182, 212, 0.2); display: flex; align-items: center; justify-content: center; color: var(--teal);">
+            📄
+          </div>
+          <div>
+            <div style="font-family: 'IBM Plex Mono', monospace; font-weight: 700; font-size: 1rem; color: var(--ink);">${filename}</div>
+            <div style="font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; color: var(--sage);">Processed Successfully • ${docType} (${paramCount} parameters detected)</div>
+          </div>
+        </div>
+        <div style="font-size: 0.95rem; color: var(--ink-muted); line-height: 1.5;">
+          You can now ask unlimited questions about this report. Owlix AI will answer strictly using the report data, conversation history, and clinical guidelines.
+        </div>
+        <div class="suggested-wrap">
+          <span class="suggested-chip" onclick="sendChatQuery('What abnormalities are present in this report?')">What abnormalities are present?</span>
+          <span class="suggested-chip" onclick="sendChatQuery('Summarize this report in one paragraph')">Summarize report</span>
+          <span class="suggested-chip" onclick="sendChatQuery('Is this dangerous?')">Is this dangerous?</span>
+        </div>
+      `;
+      stream.appendChild(card);
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    function toggleSpeech(btnId, text) {
+      if (!('speechSynthesis' in window)) return;
       const btn = document.getElementById(btnId);
 
       if (isSpeaking || window.speechSynthesis.speaking) {
@@ -477,7 +509,7 @@
       }
 
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(speechText);
+      const utterance = new SpeechSynthesisUtterance(text);
       utterance.rate = 0.95;
 
       utterance.onstart = () => { isSpeaking = true; if (btn) { btn.innerText = "⏹️ STOP READING"; btn.classList.add('speaking'); } };
@@ -485,12 +517,6 @@
       utterance.onerror = () => { isSpeaking = false; if (btn) { btn.innerText = "🔊 READ ALOUD"; btn.classList.remove('speaking'); } };
 
       window.speechSynthesis.speak(utterance);
-    }
-
-    function parseConfidencePercent(text) {
-      if (!text) return 0;
-      const m = text.match(/(\d{1,3})\s*%/);
-      return m ? Math.min(100, parseInt(m[1], 10)) : 0;
     }
 
     async function sendChatQuery(overrideText = null) {
@@ -504,25 +530,22 @@
       // 1. Append User Message Bubble
       const userBubble = document.createElement('div');
       userBubble.className = 'user-msg-card';
-      userBubble.innerHTML = `<div class="user-msg-meta">CLINICIAN CONSULT QUERY</div><div>${q}</div>`;
+      userBubble.innerText = q;
       stream.appendChild(userBubble);
       window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
 
-      // 2. Append AI Response Placeholder
+      // 2. Append AI Response Placeholder Card
       const msgId = "resp_" + Date.now();
       const aiCard = document.createElement('div');
-      aiCard.className = 'response-card';
+      aiCard.className = 'ai-msg-card';
       aiCard.id = msgId;
       aiCard.innerHTML = `
-        <div class="response-header">
-          <div>
-            <div class="response-header-title">Consult Note</div>
-            <div class="response-header-meta">${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
-          </div>
+        <div class="ai-msg-header">
+          <div class="ai-msg-title">Owlix AI</div>
           <button id="read_btn_${msgId}" class="btn-read-aloud">ANALYZING...</button>
         </div>
-        <div class="section-list" style="padding: 2rem; color: var(--ink-muted); font-family: 'IBM Plex Mono', monospace;">
-          Searching evidence guidelines and synthesizing response...
+        <div style="color: var(--ink-muted); font-family: 'IBM Plex Mono', monospace; font-size: 0.9rem;">
+          Analyzing ${currentMode === 'report' ? 'uploaded report data...' : 'medical knowledge base...'}
         </div>
       `;
       stream.appendChild(aiCard);
@@ -537,133 +560,32 @@
         });
         const data = await res.json();
 
-        // ── IF UPLOADED DOCUMENT MODE ACTIVE: SHOW DIRECT UNTEMPLATE-BASED REPORT ANSWER CARD ──
-        if (data.is_doc_mode || data.direct_answer) {
-          const directAns = data.direct_answer || data.definition;
-          const reportName = data.report_filename || "Uploaded Report";
-          let pct = parseConfidencePercent(data.confidence) || 98;
+        const answerText = data.answer || data.definition || "No response generated.";
+        const modeLabel = data.mode === "report" ? `Report Chat (${data.doc_name || 'Active File'})` : "Clinical Knowledge";
 
-          aiCard.innerHTML = `
-            <div class="response-header">
-              <div>
-                <div class="response-header-title">📄 Report Analysis — ${reportName}</div>
-                <div class="response-header-meta">${new Date().toLocaleString('en-US', {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})}</div>
-              </div>
-              <button id="read_btn_${msgId}" class="btn-read-aloud" onclick="toggleSpeech('read_btn_${msgId}', '${directAns.replace(/'/g, "\\'").replace(/\n/g, ' ')}')">🔊 READ ALOUD</button>
-            </div>
-
-            <div class="section-list">
-              <div class="section-block">
-                <div class="section-index">📄</div>
-                <div class="section-body">
-                  <div class="section-title">Direct Answer &amp; Report Findings</div>
-                  <div class="section-content">${directAns}</div>
-                </div>
-              </div>
-
-              <div class="section-block">
-                <div class="section-index">📚</div>
-                <div class="section-body">
-                  <div class="section-title">Citation &amp; Source</div>
-                  <div class="section-content"><div>— <strong>Parsed Clinical Document: ${reportName}</strong> (2026)</div></div>
-                </div>
-              </div>
-
-              <div class="section-block">
-                <div class="section-index">📊</div>
-                <div class="section-body">
-                  <div class="section-title">Confidence &amp; Evidence Score</div>
-                  <div class="confidence-row">
-                    <span class="confidence-text">${data.confidence || '98% High Confidence'}</span>
-                    <div class="confidence-track"><div class="confidence-fill" style="width: ${pct}%;"></div></div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="section-block">
-                <div class="section-index">💬</div>
-                <div class="section-body">
-                  <div class="section-title">Suggested Report Questions</div>
-                  <div id="sug_${msgId}" class="suggested-wrap"></div>
-                </div>
+        aiCard.innerHTML = `
+          <div class="ai-msg-header">
+            <div>
+              <div class="ai-msg-title">Owlix AI</div>
+              <div style="font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; color: var(--ink-dim); margin-top: 2px;">
+                ${modeLabel} • ${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
               </div>
             </div>
-          `;
-        } else {
-          // ── STANDARD CLINICAL MODE: SHOW FULL 10-PART CONSULT NOTE ──
-          const def = data.definition || `Clinical overview for ${q}.`;
-          const norm = data.normal_range || "Target baseline: eGFR ≥ 60 mL/min, UACR < 30 mg/g, HbA1c < 7.0%, BP < 130/80 mmHg.";
-          const causes = data.causes || "Primary risk factors, pathophysiology, and clinical indications.";
-          const feat = data.clinical_features || "Symptom presentation, physical examination signs, and lab markers.";
-          const diag = data.diagnosis || "Diagnostic evaluation criteria, lab workup, and clinical staging.";
-          const mgmt = data.management || "Step-wise management protocol and clinical decision support.";
-          const comp = data.complications || "Disease trajectory hazards, organ strain, and adverse drug reaction alerts.";
+            <button id="read_btn_${msgId}" class="btn-read-aloud" onclick="toggleSpeech('read_btn_${msgId}', '${answerText.replace(/'/g, "\\'").replace(/\n/g, " ")}')">🔊 READ ALOUD</button>
+          </div>
 
-          let confidenceText = data.confidence || "96% High Confidence";
-          if (confidenceText.toLowerCase() === "high") confidenceText = "96% High Confidence";
-          let pct = parseConfidencePercent(confidenceText) || 96;
+          <div class="ai-msg-body">${formatMarkdown(answerText)}</div>
 
-          let refsHTML = "";
-          if (data.references && data.references.length > 0) {
-            data.references.forEach(r => {
-              const title = (typeof r === 'string') ? r : (r.title || r.name || "WHO / ESC / KDIGO Guidelines");
-              const year = (typeof r === 'object' && r.year) ? r.year : '2025';
-              refsHTML += `<div style="margin-bottom: 4px;">— <strong>${title}</strong> (${year})</div>`;
-            });
-          } else {
-            refsHTML = `<div>— <strong>KDIGO 2024 Clinical Practice Guidelines</strong> (2025)</div><div>— <strong>WHO / ESC / ADA Guidelines</strong> (2025)</div>`;
-          }
+          <div id="sug_${msgId}" class="suggested-wrap"></div>
+        `;
 
-          aiCard.innerHTML = `
-            <div class="response-header">
-              <div>
-                <div class="response-header-title">Consult Note</div>
-                <div class="response-header-meta">${new Date().toLocaleString('en-US', {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})}</div>
-              </div>
-              <button id="read_btn_${msgId}" class="btn-read-aloud" onclick="toggleSpeech('read_btn_${msgId}', 'Definition: ${def.replace(/'/g, "\\'")} Management: ${mgmt.replace(/'/g, "\\')}')">🔊 READ ALOUD</button>
-            </div>
-
-            <div class="section-list">
-              <div class="section-block"><div class="section-index">01</div><div class="section-body"><div class="section-title">Definition</div><div class="section-content">${def}</div></div></div>
-              <div class="section-block"><div class="section-index">02</div><div class="section-body"><div class="section-title">Normal Range</div><div class="section-content">${norm}</div></div></div>
-              <div class="section-block"><div class="section-index">03</div><div class="section-body"><div class="section-title">Causes</div><div class="section-content">${causes}</div></div></div>
-              <div class="section-block"><div class="section-index">04</div><div class="section-body"><div class="section-title">Clinical Features</div><div class="section-content">${feat}</div></div></div>
-              <div class="section-block"><div class="section-index">05</div><div class="section-body"><div class="section-title">Diagnosis</div><div class="section-content">${diag}</div></div></div>
-              <div class="section-block"><div class="section-index">06</div><div class="section-body"><div class="section-title">Management</div><div class="section-content">${mgmt}</div></div></div>
-              <div class="section-block"><div class="section-index">07</div><div class="section-body"><div class="section-title">Complications</div><div class="section-content">${comp}</div></div></div>
-              <div class="section-block"><div class="section-index">08</div><div class="section-body"><div class="section-title">References</div><div class="section-content">${refsHTML}</div></div></div>
-              
-              <div class="section-block">
-                <div class="section-index">09</div>
-                <div class="section-body">
-                  <div class="section-title">Confidence &amp; Evidence Score</div>
-                  <div class="confidence-row">
-                    <span class="confidence-text">${confidenceText}</span>
-                    <div class="confidence-track"><div class="confidence-fill" style="width: ${pct}%;"></div></div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="section-block">
-                <div class="section-index">10</div>
-                <div class="section-body">
-                  <div class="section-title">Suggested Follow-Up Questions</div>
-                  <div id="sug_${msgId}" class="suggested-wrap"></div>
-                </div>
-              </div>
-            </div>
-          `;
-        }
-
-        // Populate Suggested Questions Chips (DOM Elements)
+        // Render Suggested Questions
         const sugBox = document.getElementById(`sug_${msgId}`);
         let questions = data.suggested_questions;
         if (!questions || !Array.isArray(questions) || questions.length === 0) {
-          questions = [
-            `What are the renal dose adjustments for ${q}?`,
-            `What key contraindications and black-box warnings apply?`,
-            `How do KDIGO and ADA guidelines compare on this management?`
-          ];
+          questions = currentMode === "report" 
+            ? ["Explain this finding in detail", "Show normal range for these parameters", "Which follow-up test should be done next?"]
+            : ["Step-wise management guidelines", "Diagnostic criteria and lab markers", "Guideline comparison"];
         }
 
         questions.forEach(sq => {
@@ -680,6 +602,20 @@
       } finally {
         window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
       }
+    }
+
+    function formatMarkdown(text) {
+      if (!text) return "";
+      let html = text
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+        .replace(/^## (.*$)/gim, '<h3>$1</h3>')
+        .replace(/^# (.*$)/gim, '<h3>$1</h3>')
+        .replace(/^• (.*$)/gim, '<li>$1</li>')
+        .replace(/^- (.*$)/gim, '<li>$1</li>')
+        .replace(/\n\n/g, '<br><br>');
+      return html;
     }
   </script>
 </body>

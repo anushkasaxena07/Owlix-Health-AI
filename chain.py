@@ -11,7 +11,7 @@ import json
 import logging
 import asyncio
 from datetime import datetime
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI

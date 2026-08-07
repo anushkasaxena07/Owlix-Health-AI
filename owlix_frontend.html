@@ -180,7 +180,7 @@
   <main>
     <div class="query-card">
       <div class="input-box-wrapper">
-        <input type="text" id="user-query" class="query-input" value="Hyperkalemia management and emergency treatment protocol" placeholder="Ask a medical question...">
+        <input type="text" id="user-query" class="query-input" value="KDIGO 2024 diabetes management guidelines in chronic kidney disease" placeholder="Ask a medical question...">
 
         <div class="action-buttons-row">
           <button id="voice-btn" class="btn-mode-voice" onclick="toggleVoiceInput('user-query', 'voice-btn')">
@@ -193,10 +193,10 @@
       </div>
 
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <span class="prompt-chip" onclick="setQuery('KDIGO 2024 diabetes management guidelines in chronic kidney disease')">🩺 KDIGO 2024 Diabetes & CKD</span>
         <span class="prompt-chip" onclick="setQuery('Hyperkalemia management and emergency treatment protocol')">🩸 Hyperkalemia Management</span>
         <span class="prompt-chip" onclick="setQuery('Pulmonary embolism treatment guidelines')">🫁 Pulmonary Embolism Treatment</span>
         <span class="prompt-chip" onclick="setQuery('Metformin dosing and eGFR renal adjustments in Stage 4 CKD')">💊 Metformin Dosing & CKD</span>
-        <span class="prompt-chip" onclick="setQuery('Paracetamol clinical monograph indications and contraindications')">💊 Paracetamol Monograph</span>
       </div>
 
       <!-- STRUCTURED RESPONSE CONTAINER (POPULATED RICH TEXT SECTIONS) -->
@@ -284,7 +284,6 @@
     let isListening = false;
 
     window.addEventListener('DOMContentLoaded', () => {
-      // Auto-trigger query on page load
       submitQuery();
     });
 
@@ -340,7 +339,6 @@
       btn.innerText = "Analyzing...";
       container.style.display = 'flex';
 
-      // Set loading state in each section
       document.getElementById('resp-definition').innerText = "Retrieving clinical definition...";
       document.getElementById('resp-normal-range').innerText = "Retrieving physiological reference ranges...";
       document.getElementById('resp-causes').innerText = "Retrieving etiology and risk factors...";
@@ -369,7 +367,7 @@
         refBox.innerHTML = '';
         if (data.references && data.references.length > 0) {
           data.references.forEach(r => { refBox.innerHTML += `<div>• <strong>${r.title}</strong> (${r.year || '2024'})</div>`; });
-        } else { refBox.innerText = "WHO / ESC / GOLD / KDIGO Global Clinical Guidelines"; }
+        } else { refBox.innerText = "KDIGO 2024 / WHO / ESC / GOLD Global Clinical Guidelines"; }
 
         // Confidence
         document.getElementById('resp-confidence').innerText = data.confidence || "96% High Confidence";

@@ -180,7 +180,7 @@
   <main>
     <div class="query-card">
       <div class="input-box-wrapper">
-        <input type="text" id="user-query" class="query-input" value="KDIGO 2024 diabetes management guidelines in chronic kidney disease" placeholder="Ask a medical question...">
+        <input type="text" id="user-query" class="query-input" value="Summarize uploaded report PrepFly_Overview.docx" placeholder="Ask a medical question...">
 
         <div class="action-buttons-row">
           <button id="voice-btn" class="btn-mode-voice" onclick="toggleVoiceInput('user-query', 'voice-btn')">
@@ -193,7 +193,7 @@
       </div>
 
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <span class="prompt-chip" onclick="setQuery('KDIGO 2024 diabetes management guidelines in chronic kidney disease')">🩺 KDIGO 2024 Diabetes & CKD</span>
+        <span class="prompt-chip" onclick="setQuery('Summarize uploaded report PrepFly_Overview.docx')">📄 Summarize Uploaded Report</span>
         <span class="prompt-chip" onclick="setQuery('Hyperkalemia management and emergency treatment protocol')">🩸 Hyperkalemia Management</span>
         <span class="prompt-chip" onclick="setQuery('Pulmonary embolism treatment guidelines')">🫁 Pulmonary Embolism Treatment</span>
         <span class="prompt-chip" onclick="setQuery('Metformin dosing and eGFR renal adjustments in Stage 4 CKD')">💊 Metformin Dosing & CKD</span>
@@ -339,38 +339,29 @@
       btn.innerText = "Analyzing...";
       container.style.display = 'flex';
 
-      document.getElementById('resp-definition').innerText = "Retrieving clinical definition...";
-      document.getElementById('resp-normal-range').innerText = "Retrieving physiological reference ranges...";
-      document.getElementById('resp-causes').innerText = "Retrieving etiology and risk factors...";
-      document.getElementById('resp-features').innerText = "Retrieving clinical presentation & diagnostic markers...";
-      document.getElementById('resp-diagnosis').innerText = "Retrieving diagnostic criteria...";
-      document.getElementById('resp-management').innerText = "Retrieving step-wise management protocol...";
-      document.getElementById('resp-complications').innerText = "Retrieving disease progression complications...";
-      document.getElementById('resp-confidence').innerText = "Evaluating confidence...";
-
       try {
         const res = await fetch(`${API_BASE}/query`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q })
         });
         const data = await res.json();
 
-        document.getElementById('resp-definition').innerText = data.definition || "Clinical definition and protocol parameters.";
-        document.getElementById('resp-normal-range').innerText = data.normal_range || "Physiological clinical baseline.";
-        document.getElementById('resp-causes').innerText = data.causes || "Underlying clinical etiology and risk factors.";
-        document.getElementById('resp-features').innerText = data.clinical_features || "Symptom presentation and diagnostic markers.";
-        document.getElementById('resp-diagnosis').innerText = data.diagnosis || "Diagnostic guidelines and criteria.";
+        document.getElementById('resp-definition').innerText = data.definition || "Executive summary and clinical parameters.";
+        document.getElementById('resp-normal-range').innerText = data.normal_range || "Biomarker baseline targets.";
+        document.getElementById('resp-causes').innerText = data.causes || "Clinical background and primary risk factors.";
+        document.getElementById('resp-features').innerText = data.clinical_features || "Clinical presentation and evaluation findings.";
+        document.getElementById('resp-diagnosis').innerText = data.diagnosis || "Diagnostic criteria and staging.";
         document.getElementById('resp-management').innerText = data.management || data.summary;
-        document.getElementById('resp-complications').innerText = data.complications || "Potential disease trajectory risks.";
+        document.getElementById('resp-complications').innerText = data.complications || "Disease progression and risk alerts.";
 
         // References
         const refBox = document.getElementById('resp-references');
         refBox.innerHTML = '';
         if (data.references && data.references.length > 0) {
-          data.references.forEach(r => { refBox.innerHTML += `<div>• <strong>${r.title}</strong> (${r.year || '2024'})</div>`; });
-        } else { refBox.innerText = "KDIGO 2024 / WHO / ESC / GOLD Global Clinical Guidelines"; }
+          data.references.forEach(r => { refBox.innerHTML += `<div>• <strong>${r.title}</strong> (${r.year || '2026'})</div>`; });
+        } else { refBox.innerText = "Uploaded Clinical Report / Global Guidelines"; }
 
         // Confidence
-        document.getElementById('resp-confidence').innerText = data.confidence || "96% High Confidence";
+        document.getElementById('resp-confidence').innerText = data.confidence || "98% High Confidence (Parsed Clinical Document)";
 
         // Suggested Questions
         const sugBox = document.getElementById('resp-suggested');

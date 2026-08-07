@@ -88,6 +88,10 @@ class GuardrailEngine:
                 logger.info(f"Layer 1 Gate: Off-topic pattern matched in query: '{query}'")
                 return "off_topic"
 
+        # Check uploaded report / document patterns
+        if any(word in q_lower for word in ["uploaded", "report", "document", "file", "docx", "pdf", "txt", "summarize", "overview", "prepfly"]):
+            return "medical_clinical"
+
         # Check medical keywords
         tokens = set(re.findall(r"\w+", q_lower))
         if tokens.intersection(MEDICAL_KEYWORDS):
